@@ -15,7 +15,7 @@ export default function Dashboard() {
         { label: "Clients Actifs", value: "248", icon: Users, color: "text-blue-500", trend: "+12%" },
         { label: "Véhicules", value: "842", icon: Car, color: "text-purple-500", trend: "+5%" },
         { label: "Interventions", value: "1,240", icon: Wrench, color: "text-amber-500", trend: "+18%" },
-        { label: "Chiffre d'Affaire", value: "48,250 €", icon: TrendingUp, color: "text-emerald-500", trend: "+7%" },
+        { label: "Chiffre d'Affaire", value: "48 250 F CFA", icon: TrendingUp, color: "text-emerald-500", trend: "+7%" },
     ];
 
     const recentInterventions = [

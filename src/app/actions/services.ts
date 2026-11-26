@@ -1,6 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
+import { requireSession } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
@@ -13,6 +14,7 @@ const ServiceSchema = z.object({
 
 export async function getServices() {
     try {
+        await requireSession();
         const services = await prisma.service.findMany({
             orderBy: { name: "asc" }
         });
@@ -25,6 +27,7 @@ export async function getServices() {
 
 export async function createService(data: z.infer<typeof ServiceSchema>) {
     try {
+        await requireSession(["ADMIN", "SECRETAIRE"]);
         const validatedData = ServiceSchema.parse(data);
         const service = await prisma.service.create({
             data: validatedData,
@@ -41,6 +44,7 @@ export async function createService(data: z.infer<typeof ServiceSchema>) {
 
 export async function updateService(id: string, data: Partial<z.infer<typeof ServiceSchema>>) {
     try {
+        await requireSession(["ADMIN", "SECRETAIRE"]);
         const service = await prisma.service.update({
             where: { id },
             data,
@@ -54,6 +58,7 @@ export async function updateService(id: string, data: Partial<z.infer<typeof Ser
 
 export async function deleteService(id: string) {
     try {
+        await requireSession(["ADMIN"]);
         await prisma.service.delete({
             where: { id },
         });

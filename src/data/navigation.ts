@@ -1,22 +1,22 @@
 import {
-    LayoutDashboard,
+    Layout,
     Users,
     Car,
-    FileText as FileInvoice,
-    Wrench as Tools,
-    UserCog,
-    SlidersHorizontal,
+    FileText,
+    Settings2,
+    UserCheck,
+    Sliders,
     Box,
     ClipboardList,
-    Banknote
-} from "lucide-react";
+    Banknote,
+} from "reicon-react";
 import { NavSection } from "@/types";
 
 export const ADMIN_NAVIGATION: NavSection[] = [
     {
         title: "PRINCIPAL",
         items: [
-            { label: "Tableau de bord", icon: LayoutDashboard, href: "/admin" },
+            { label: "Tableau de bord", icon: Layout, href: "/admin" },
             { label: "Utilisateurs", icon: Users, href: "/admin/utilisateurs" },
         ]
     },
@@ -31,13 +31,13 @@ export const ADMIN_NAVIGATION: NavSection[] = [
         title: "INTERVENTIONS",
         items: [
             { label: "Fiches d'intervention", icon: ClipboardList, href: "/admin/intervention" },
-            { label: "Services", icon: Tools, href: "/admin/service" },
+            { label: "Services", icon: Settings2, href: "/admin/service" },
         ]
     },
     {
         title: "FACTURATION",
         items: [
-            { label: "Factures", icon: FileInvoice, href: "/admin/facture" },
+            { label: "Factures", icon: FileText, href: "/admin/facture" },
             { label: "Paiements", icon: Banknote, href: "/admin/paiement" },
         ]
     },
@@ -50,8 +50,8 @@ export const ADMIN_NAVIGATION: NavSection[] = [
     {
         title: "PARAMÈTRES",
         items: [
-            { label: "Mon profil", icon: UserCog, href: "/admin/profile" },
-            { label: "Préférences", icon: SlidersHorizontal, href: "/admin/preferences" },
+            { label: "Mon profil", icon: UserCheck, href: "/admin/profile" },
+            { label: "Préférences", icon: Sliders, href: "/admin/preferences" },
         ]
     }
 ];
@@ -60,7 +60,7 @@ export const RECEPTION_NAVIGATION: NavSection[] = [
     {
         title: "PRINCIPAL",
         items: [
-            { label: "Tableau de bord", icon: LayoutDashboard, href: "/reception" },
+            { label: "Tableau de bord", icon: Layout, href: "/reception" },
         ]
     },
     {
@@ -96,21 +96,21 @@ export const SECRETAIRE_NAVIGATION: NavSection[] = [
     {
         title: "PRINCIPAL",
         items: [
-            { label: "Tableau de bord", icon: LayoutDashboard, href: "/secretaire" },
+            { label: "Tableau de bord", icon: Layout, href: "/secretaire" },
         ]
     },
     {
         title: "INTERVENTIONS",
         items: [
             { label: "Liste des interventions", icon: ClipboardList, href: "/secretaire/intervention" },
-            { label: "Services", icon: Tools, href: "/secretaire/service" },
+            { label: "Services", icon: Settings2, href: "/secretaire/service" },
             { label: "Produits", icon: Box, href: "/secretaire/produit" },
         ]
     },
     {
         title: "FACTURATION & PAIEMENT",
         items: [
-            { label: "Factures", icon: FileInvoice, href: "/secretaire/facture" },
+            { label: "Factures", icon: FileText, href: "/secretaire/facture" },
             { label: "Paiements", icon: Banknote, href: "/secretaire/paiement" },
             { label: "Encaissement", icon: Banknote, href: "/secretaire/paiement/nouveau" },
         ]
@@ -128,7 +128,7 @@ export const ATELIER_NAVIGATION: NavSection[] = [
     {
         title: "PRINCIPAL",
         items: [
-            { label: "Atelier", icon: LayoutDashboard, href: "/atelier" },
+            { label: "Atelier", icon: Layout, href: "/atelier" },
         ]
     },
     {

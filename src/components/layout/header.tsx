@@ -4,92 +4,362 @@ import {
     Search,
     Bell,
     ChevronDown,
-    LogOut,
+    Logout,
     User,
     Settings as SettingsIcon,
-    Menu
-} from "lucide-react";
+    Menu,
+    AlertTriangle,
+    ClipboardList,
+    Car,
+    Users,
+} from "reicon-react";
 import { Input } from "@/components/ui/input";
 import Link from "next/link";
+import { useState, useEffect, useRef } from "react";
+import { fetchSession, logout, AuthUser } from "@/lib/auth-client";
+import { globalSearch, getNotifications } from "@/app/actions/dashboard";
+import { useRouter } from "next/navigation";
 
 interface HeaderProps {
     appName?: string;
     role?: string;
+    onMenuClick?: () => void;
 }
 
-export function Header({ appName = "RV 69", role = "Administrateur" }: HeaderProps) {
-    return (
-        <header className="bg-white/90 backdrop-blur-md border-b border-gray-100 sticky top-0 z-[40] h-16 transition-all duration-300">
-            <div className="px-6 h-full">
-                <div className="flex items-center justify-between h-full">
-                    <div className="flex items-center gap-4">
-                        <button className="lg:hidden text-gray-500 p-2 rounded-xl hover:bg-gray-50 transition-colors">
-                            <Menu className="h-5 w-5" />
-                        </button>
+interface SearchResults {
+    clients: Array<{ id: string; title: string; subtitle: string; href: string }>;
+    vehicles: Array<{ id: string; title: string; subtitle: string; href: string }>;
+    interventions: Array<{ id: string; title: string; subtitle: string; href: string }>;
+}
 
-                        <div className="hidden lg:block">
-                            <h1 className="text-sm font-semibold text-gray-500 tracking-tight uppercase italic font-black">
-                                RV <span className="text-primary">69</span>
-                            </h1>
-                        </div>
+interface NotificationItem {
+    id: string;
+    title: string;
+    detail: string;
+    type: "alert" | "info";
+    href: string;
+}
+
+export function Header({ role: roleProp, onMenuClick }: HeaderProps) {
+    const router = useRouter();
+    const [user, setUser] = useState<AuthUser | null>(null);
+    const [showDropdown, setShowDropdown] = useState(false);
+
+    // Global search state
+    const [searchQuery, setSearchQuery] = useState("");
+    const [searchOpen, setSearchOpen] = useState(false);
+    const [searching, setSearching] = useState(false);
+    const [results, setResults] = useState<SearchResults>({
+        clients: [],
+        vehicles: [],
+        interventions: [],
+    });
+    const searchTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    // Notifications & dropdown refs
+    const [notifOpen, setNotifOpen] = useState(false);
+    const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+    const notifRef = useRef<HTMLDivElement>(null);
+    const dropdownRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        fetchSession().then(setUser);
+        getNotifications().then((res) => {
+            if (res.success && res.data) setNotifications(res.data);
+        });
+    }, []);
+
+    useEffect(() => {
+        const handleClickOutside = (e: MouseEvent) => {
+            if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
+                setNotifOpen(false);
+            }
+            if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+                setShowDropdown(false);
+            }
+        };
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
+
+    const handleSearchChange = (value: string) => {
+        setSearchQuery(value);
+        if (searchTimeout.current) clearTimeout(searchTimeout.current);
+
+        if (value.trim().length < 2) {
+            setResults({ clients: [], vehicles: [], interventions: [] });
+            setSearchOpen(false);
+            return;
+        }
+
+        setSearchOpen(true);
+        setSearching(true);
+        searchTimeout.current = setTimeout(async () => {
+            const res = await globalSearch(value);
+            if (res.success && res.data) {
+                setResults(res.data);
+            }
+            setSearching(false);
+        }, 250);
+    };
+
+    const hasResults =
+        results.clients.length > 0 ||
+        results.vehicles.length > 0 ||
+        results.interventions.length > 0;
+
+    const displayRole = roleProp || user?.roleLabel || "Chargement...";
+    const displayName = user?.name || "Utilisateur";
+    const displayEmail = user?.email || "";
+    const basePath =
+        user?.role === "RECEPTION"
+            ? "/reception"
+            : user?.role === "SECRETAIRE"
+            ? "/secretaire"
+            : user?.role === "ATELIER"
+            ? "/atelier"
+            : "/admin";
+
+    return (
+        <header className="bg-white/95 backdrop-blur-md border-b border-gray-200/80 sticky top-0 z-40 h-16 shrink-0">
+            <div className="px-4 sm:px-6 h-full flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3 flex-1 min-w-0">
+                    <button
+                        type="button"
+                        onClick={onMenuClick}
+                        aria-label="Ouvrir le menu"
+                        className="lg:hidden text-gray-600 p-2 rounded-xl hover:bg-gray-100 transition-colors cursor-pointer"
+                    >
+                        <Menu className="h-5 w-5" />
+                    </button>
+
+                    <div className="flex items-center gap-2 lg:hidden shrink-0">
+                        <span className="text-base font-black tracking-tight text-gray-900">
+                            RV <span className="text-primary">69</span>
+                        </span>
                     </div>
 
-                    <div className="flex items-center gap-4 lg:gap-8">
-                        <div className="hidden md:block relative group">
-                            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 group-focus-within:text-primary transition-colors" />
-                            <Input
-                                placeholder="Recherche rapide..."
-                                className="pl-11 h-10 w-72 bg-gray-100/50 border-transparent rounded-xl text-sm focus:bg-white focus:ring-primary/5 focus:border-gray-200 transition-all"
-                            />
-                        </div>
+                    {/* Dynamic Global Search */}
+                    <div className="hidden md:block relative w-full max-w-sm">
+                        <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                        <Input
+                            value={searchQuery}
+                            onChange={(e) => handleSearchChange(e.target.value)}
+                            onFocus={() => {
+                                if (searchQuery.trim().length >= 2) setSearchOpen(true);
+                            }}
+                            onBlur={() => setTimeout(() => setSearchOpen(false), 200)}
+                            placeholder="Rechercher client, plaque, dossier..."
+                            className="pl-10 h-9 w-full bg-gray-100/70 border-transparent rounded-xl text-sm focus:bg-white focus:border-gray-200 focus:ring-2 focus:ring-gray-900/5 transition-all"
+                        />
 
-                        <div className="flex items-center gap-2 lg:gap-4">
-                            <button className="p-2.5 rounded-xl text-gray-400 hover:text-gray-900 hover:bg-gray-50 transition-all relative group">
-                                <Bell className="h-5 w-5" />
-                                <span className="absolute top-2.5 right-2.5 h-2 w-2 bg-primary rounded-full border-2 border-white ring-1 ring-primary/10"></span>
-                            </button>
-
-                            <div className="relative group">
-                                <div className="flex items-center gap-3 bg-gray-50/50 rounded-xl px-2 py-1.5 hover:bg-gray-100/80 transition-all cursor-pointer border border-transparent hover:border-gray-200">
-                                    <div className="relative">
-                                        <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary font-black text-xs">
-                                            RV
-                                        </div>
-                                        <div className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-500 rounded-full border-2 border-white"></div>
+                        {searchOpen && (
+                            <div className="absolute left-0 right-0 mt-2 bg-white rounded-2xl shadow-xl border border-gray-200/80 py-2 z-50 max-h-80 overflow-y-auto">
+                                {searching ? (
+                                    <div className="px-4 py-3 text-xs text-gray-400">
+                                        Recherche en cours...
                                     </div>
-                                    <div className="hidden sm:block">
-                                        <p className="text-xs font-black text-gray-900 leading-none uppercase italic">Admin RV 69</p>
-                                        <p className="text-[10px] text-gray-400 font-medium uppercase tracking-wider mt-1">{role}</p>
+                                ) : !hasResults ? (
+                                    <div className="px-4 py-3 text-xs text-gray-400">
+                                        Aucun résultat pour &laquo; {searchQuery} &raquo;
                                     </div>
-                                    <ChevronDown className="h-3.5 w-3.5 text-gray-400 group-hover:text-gray-900 transition-colors" />
-                                </div>
-
-                                {/* Dropdown UI */}
-                                <div className="absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-xl shadow-gray-200/50 border border-gray-100 py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible translate-y-1 group-hover:translate-y-0 transition-all duration-200 z-[100]">
-                                    <div className="px-4 py-2 mb-1 border-b border-gray-50">
-                                        <p className="text-[10px] font-semibold uppercase text-gray-400 tracking-wider">Compte</p>
-                                        <p className="text-xs font-bold text-gray-900 mt-1 truncate">contact@rv69.fr</p>
+                                ) : (
+                                    <div className="divide-y divide-gray-100">
+                                        {results.clients.length > 0 && (
+                                            <div className="py-1">
+                                                <p className="px-3.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-gray-400">
+                                                    Clients
+                                                </p>
+                                                {results.clients.map((c) => (
+                                                    <button
+                                                        key={c.id}
+                                                        type="button"
+                                                        onMouseDown={() => router.push(c.href)}
+                                                        className="w-full px-3.5 py-2 flex items-center gap-2.5 hover:bg-gray-50 text-left"
+                                                    >
+                                                        <Users className="h-4 w-4 text-blue-500 shrink-0" />
+                                                        <div className="min-w-0">
+                                                            <p className="text-xs font-semibold text-gray-900 truncate">{c.title}</p>
+                                                            <p className="text-[11px] text-gray-500 truncate">{c.subtitle}</p>
+                                                        </div>
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        )}
+                                        {results.vehicles.length > 0 && (
+                                            <div className="py-1">
+                                                <p className="px-3.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-gray-400">
+                                                    Véhicules
+                                                </p>
+                                                {results.vehicles.map((v) => (
+                                                    <button
+                                                        key={v.id}
+                                                        type="button"
+                                                        onMouseDown={() => router.push(v.href)}
+                                                        className="w-full px-3.5 py-2 flex items-center gap-2.5 hover:bg-gray-50 text-left"
+                                                    >
+                                                        <Car className="h-4 w-4 text-primary shrink-0" />
+                                                        <div className="min-w-0">
+                                                            <p className="text-xs font-semibold text-gray-900 truncate">{v.title}</p>
+                                                            <p className="text-[11px] text-gray-500 font-mono truncate">{v.subtitle}</p>
+                                                        </div>
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        )}
+                                        {results.interventions.length > 0 && (
+                                            <div className="py-1">
+                                                <p className="px-3.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-gray-400">
+                                                    Interventions
+                                                </p>
+                                                {results.interventions.map((i) => (
+                                                    <button
+                                                        key={i.id}
+                                                        type="button"
+                                                        onMouseDown={() => router.push(i.href)}
+                                                        className="w-full px-3.5 py-2 flex items-center gap-2.5 hover:bg-gray-50 text-left"
+                                                    >
+                                                        <ClipboardList className="h-4 w-4 text-amber-500 shrink-0" />
+                                                        <div className="min-w-0">
+                                                            <p className="text-xs font-semibold text-gray-900 truncate">{i.title}</p>
+                                                            <p className="text-[11px] text-gray-500 truncate">{i.subtitle}</p>
+                                                        </div>
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        )}
                                     </div>
-                                    <Link href="/admin/profile">
-                                        <button className="flex items-center w-full px-3 py-2 text-sm text-gray-600 hover:text-primary hover:bg-primary/5 gap-3 font-medium transition-all group/item">
-                                            <div className="p-1.5 bg-gray-50 rounded-lg group-hover/item:bg-white"><User className="h-4 w-4" /></div>
-                                            Mon Profil
-                                        </button>
-                                    </Link>
-                                    <Link href="/admin/preferences">
-                                        <button className="flex items-center w-full px-3 py-2 text-sm text-gray-600 hover:text-primary hover:bg-primary/5 gap-3 font-medium transition-all group/item">
-                                            <div className="p-1.5 bg-gray-50 rounded-lg group-hover/item:bg-white"><SettingsIcon className="h-4 w-4" /></div>
-                                            Réglages
-                                        </button>
-                                    </Link>
-                                    <div className="my-1 border-t border-gray-50"></div>
-                                    <button className="flex items-center w-full px-3 py-2 text-sm text-gray-400 hover:text-red-600 hover:bg-red-50 gap-3 font-medium transition-all group/item">
-                                        <div className="p-1.5 rounded-lg group-hover/item:bg-white"><LogOut className="h-4 w-4" /></div>
-                                        Déconnexion
-                                    </button>
-                                </div>
+                                )}
                             </div>
-                        </div>
+                        )}
+                    </div>
+                </div>
+
+                <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                    {/* Dynamic Notifications */}
+                    <div className="relative" ref={notifRef}>
+                        <button
+                            type="button"
+                            onClick={() => setNotifOpen((prev) => !prev)}
+                            aria-label="Notifications"
+                            className="p-2 rounded-xl text-gray-500 hover:text-gray-900 hover:bg-gray-100/80 transition-colors relative cursor-pointer"
+                        >
+                            <Bell className="h-5 w-5" />
+                            {notifications.length > 0 && (
+                                <span className="absolute top-2 right-2 h-2 w-2 bg-primary rounded-full ring-2 ring-white" />
+                            )}
+                        </button>
+
+                        {notifOpen && (
+                            <div className="absolute right-0 mt-2 w-72 bg-white rounded-2xl shadow-lg border border-gray-200/80 py-2 z-50">
+                                <div className="px-4 py-2 border-b border-gray-100 flex items-center justify-between">
+                                    <span className="text-xs font-bold text-gray-900">Notifications</span>
+                                    <span className="text-[10px] font-semibold bg-primary/10 text-primary px-2 py-0.5 rounded-full">
+                                        {notifications.length}
+                                    </span>
+                                </div>
+                                {notifications.length === 0 ? (
+                                    <div className="px-4 py-6 text-center text-xs text-gray-400">
+                                        Aucune alerte en cours.
+                                    </div>
+                                ) : (
+                                    <div className="divide-y divide-gray-100">
+                                        {notifications.map((n) => (
+                                            <button
+                                                key={n.id}
+                                                type="button"
+                                                onMouseDown={() => router.push(n.href)}
+                                                className="w-full px-4 py-2.5 flex items-start gap-2.5 hover:bg-gray-50 text-left transition-colors"
+                                            >
+                                                <AlertTriangle
+                                                    className={`h-4 w-4 shrink-0 mt-0.5 ${
+                                                        n.type === "alert" ? "text-primary" : "text-amber-500"
+                                                    }`}
+                                                />
+                                                <div className="min-w-0">
+                                                    <p className="text-xs font-semibold text-gray-900">{n.title}</p>
+                                                    <p className="text-[11px] text-gray-500 truncate mt-0.5">{n.detail}</p>
+                                                </div>
+                                            </button>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </div>
+
+                    {/* User Menu */}
+                    <div className="relative" ref={dropdownRef}>
+                        <button
+                            type="button"
+                            onClick={() => setShowDropdown((prev) => !prev)}
+                            className="flex items-center gap-2.5 bg-gray-50 hover:bg-gray-100/80 rounded-xl px-2.5 py-1.5 transition-all cursor-pointer border border-gray-200/60"
+                        >
+                            <div className="relative">
+                                <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center text-primary font-bold text-xs">
+                                    {displayName.charAt(0)}
+                                </div>
+                                <div className="absolute -bottom-0.5 -right-0.5 w-2 h-2 bg-emerald-500 rounded-full ring-2 ring-white" />
+                            </div>
+                            <div className="hidden sm:block text-left">
+                                <p className="text-xs font-semibold text-gray-900 leading-none">
+                                    {displayName}
+                                </p>
+                                <p className="text-[10px] text-gray-500 font-medium mt-0.5">
+                                    {displayRole}
+                                </p>
+                            </div>
+                            <ChevronDown className="h-3.5 w-3.5 text-gray-400" />
+                        </button>
+
+                        {showDropdown && (
+                            <div className="absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-lg border border-gray-200/80 py-1.5 z-50">
+                                <div className="px-3.5 py-2 mb-1 border-b border-gray-100">
+                                    <p className="text-[10px] font-semibold uppercase text-gray-400 tracking-wider">
+                                        Compte connecté
+                                    </p>
+                                    <p className="text-xs font-semibold text-gray-900 mt-0.5 truncate">
+                                        {displayEmail}
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setShowDropdown(false);
+                                        router.push(`${basePath}/profile`);
+                                    }}
+                                    className="flex items-center w-full px-3.5 py-2 text-xs font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-50 gap-2.5 transition-colors cursor-pointer"
+                                >
+                                    <User className="h-4 w-4 text-gray-400" />
+                                    Mon Profil
+                                </button>
+                                {user?.role === "ADMIN" && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setShowDropdown(false);
+                                            router.push("/admin/preferences");
+                                        }}
+                                        className="flex items-center w-full px-3.5 py-2 text-xs font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-50 gap-2.5 transition-colors cursor-pointer"
+                                    >
+                                        <SettingsIcon className="h-4 w-4 text-gray-400" />
+                                        Réglages
+                                    </button>
+                                )}
+                                <div className="my-1 border-t border-gray-100" />
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setShowDropdown(false);
+                                        logout();
+                                    }}
+                                    className="flex items-center w-full px-3.5 py-2 text-xs font-medium text-red-600 hover:bg-red-50 gap-2.5 transition-colors cursor-pointer"
+                                >
+                                    <Logout className="h-4 w-4" />
+                                    Déconnexion
+                                </button>
+                            </div>
+                        )}
                     </div>
                 </div>
             </div>

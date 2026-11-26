@@ -4,14 +4,16 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ArrowLeft, Save, User, Mail, Phone, MapPin, Building2 } from "lucide-react";
-import { motion } from "framer-motion";
-
+import { FieldError } from "@/components/ui/field-error";
+import { FieldErrors, isValidEmail, isValidPhone, errorInputClass } from "@/lib/form-validation";
+import { ArrowLeft, User, Envelope, Phone, Loader } from "reicon-react";
 import { createClient } from "@/app/actions/clients";
 
 export default function NewClientPage() {
     const router = useRouter();
     const [isLoading, setIsLoading] = useState(false);
+    const [serverError, setServerError] = useState<string | null>(null);
+    const [errors, setErrors] = useState<FieldErrors<"name" | "email" | "phone" | "city" | "address">>({});
     const [formData, setFormData] = useState({
         name: "",
         email: "",
@@ -21,11 +23,25 @@ export default function NewClientPage() {
     });
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        setFormData({ ...formData, [e.target.name]: e.target.value });
+        const key = e.target.name as keyof typeof formData;
+        setFormData({ ...formData, [key]: e.target.value });
+        if (errors[key]) setErrors({ ...errors, [key]: undefined });
+    };
+
+    const validate = (): boolean => {
+        const next: FieldErrors<"name" | "email" | "phone" | "city" | "address"> = {};
+        if (!formData.name.trim() || formData.name.trim().length < 2) next.name = "Le nom complet est requis.";
+        if (formData.email.trim() && !isValidEmail(formData.email)) next.email = "Adresse email invalide.";
+        if (!formData.phone.trim()) next.phone = "Le numéro de téléphone est requis.";
+        else if (!isValidPhone(formData.phone)) next.phone = "Numéro de téléphone invalide.";
+        setErrors(next);
+        return Object.keys(next).length === 0;
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        setServerError(null);
+        if (!validate()) return;
         setIsLoading(true);
 
         const result = await createClient(formData);
@@ -33,152 +49,114 @@ export default function NewClientPage() {
         if (result.success) {
             router.push("/reception");
         } else {
-            alert(result.error);
+            setServerError(result.error || "Erreur lors de l'enregistrement.");
             setIsLoading(false);
         }
     };
 
     return (
-        <div className="bg-gray-50/30 min-h-screen font-sans p-6 md:p-12">
-            <div className="max-w-3xl mx-auto space-y-8">
-                {/* Header */}
-                <div className="flex items-center gap-4 mb-8">
-                    <Button
-                        variant="ghost"
-                        onClick={() => router.back()}
-                        className="h-12 w-12 rounded-full hover:bg-white hover:shadow-md transition-all"
-                    >
-                        <ArrowLeft className="h-6 w-6 text-gray-600" />
-                    </Button>
-                    <div>
-                        <motion.h1
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            className="text-3xl font-black text-gray-900 tracking-tight"
-                        >
-                            Nouveau Client
-                        </motion.h1>
-                        <p className="text-gray-500 font-medium">Créer un nouveau dossier client.</p>
-                    </div>
-                </div>
-
-                {/* Form Card */}
-                <motion.div
-                    initial={{ opacity: 0, scale: 0.95 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ delay: 0.1 }}
-                    className="bg-white rounded-[2.5rem] shadow-xl shadow-gray-900/5 border border-gray-100 p-8 md:p-12 overflow-hidden relative"
+        <div className="p-4 sm:p-6 lg:p-8 max-w-3xl mx-auto space-y-6">
+            <div className="flex items-center gap-3">
+                <Button
+                    variant="outline"
+                    size="icon"
+                    onClick={() => router.back()}
+                    className="h-10 w-10 rounded-xl border-gray-200"
                 >
-                    <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 rounded-full blur-3xl -mr-32 -mt-32 pointer-events-none"></div>
+                    <ArrowLeft className="h-4 w-4" />
+                </Button>
+                <div>
+                    <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">Nouveau Client</h1>
+                    <p className="text-sm text-gray-500">Créer un nouveau dossier client.</p>
+                </div>
+            </div>
 
-                    <form onSubmit={handleSubmit} className="space-y-8 relative z-10">
-                        <div className="grid md:grid-cols-2 gap-6">
-                            <div className="space-y-2">
-                                <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1">Nom Complet</label>
-                                <div className="relative">
-                                    <User className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 h-5 w-5" />
-                                    <Input
-                                        name="name"
-                                        value={formData.name}
-                                        onChange={handleChange}
-                                        placeholder="ex. Jean Dupont"
-                                        required
-                                        className="pl-12 h-14 rounded-2xl bg-gray-50 border-gray-100 focus:bg-white focus:ring-4 focus:ring-primary/10 transition-all text-base font-semibold"
-                                    />
-                                </div>
+            <div className="bg-white rounded-2xl shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)] border border-gray-200/80 p-5 sm:p-8">
+                {serverError && (
+                    <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-red-700">
+                        {serverError}
+                    </div>
+                )}
+                <form noValidate onSubmit={handleSubmit} className="space-y-4">
+                    <div className="grid sm:grid-cols-2 gap-4">
+                        <div className="space-y-1.5">
+                            <label className="text-xs font-semibold text-gray-600">Nom complet *</label>
+                            <div className="relative">
+                                <User className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 h-4 w-4" />
+                                <Input
+                                    name="name"
+                                    value={formData.name}
+                                    onChange={handleChange}
+                                    placeholder="ex. Jean Dupont"
+                                    className={`pl-10 h-11 rounded-xl bg-gray-50/70 border-gray-200 focus:bg-white ${errorInputClass(errors.name)}`}
+                                />
                             </div>
-
-                            <div className="space-y-2">
-                                <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1">Email</label>
-                                <div className="relative">
-                                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 h-5 w-5" />
-                                    <Input
-                                        name="email"
-                                        type="email"
-                                        value={formData.email}
-                                        onChange={handleChange}
-                                        placeholder="jean.dupont@email.com"
-                                        required
-                                        className="pl-12 h-14 rounded-2xl bg-gray-50 border-gray-100 focus:bg-white focus:ring-4 focus:ring-primary/10 transition-all text-base font-semibold"
-                                    />
-                                </div>
-                            </div>
-
-                            <div className="space-y-2">
-                                <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1">Téléphone</label>
-                                <div className="relative">
-                                    <Phone className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 h-5 w-5" />
-                                    <Input
-                                        name="phone"
-                                        value={formData.phone}
-                                        onChange={handleChange}
-                                        placeholder="06 12 34 56 78"
-                                        required
-                                        className="pl-12 h-14 rounded-2xl bg-gray-50 border-gray-100 focus:bg-white focus:ring-4 focus:ring-primary/10 transition-all text-base font-semibold"
-                                    />
-                                </div>
-                            </div>
-
-                            <div className="space-y-2">
-                                <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1">Ville</label>
-                                <div className="relative">
-                                    <Building2 className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 h-5 w-5" />
-                                    <Input
-                                        name="city"
-                                        value={formData.city}
-                                        onChange={handleChange}
-                                        placeholder="Paris"
-                                        required
-                                        className="pl-12 h-14 rounded-2xl bg-gray-50 border-gray-100 focus:bg-white focus:ring-4 focus:ring-primary/10 transition-all text-base font-semibold"
-                                    />
-                                </div>
-                            </div>
-
-                            <div className="md:col-span-2 space-y-2">
-                                <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1">Adresse</label>
-                                <div className="relative">
-                                    <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 h-5 w-5" />
-                                    <Input
-                                        name="address"
-                                        value={formData.address}
-                                        onChange={handleChange}
-                                        placeholder="123 Avenue des Champs-Élysées"
-                                        required
-                                        className="pl-12 h-14 rounded-2xl bg-gray-50 border-gray-100 focus:bg-white focus:ring-4 focus:ring-primary/10 transition-all text-base font-semibold"
-                                    />
-                                </div>
-                            </div>
+                            <FieldError message={errors.name} />
                         </div>
 
-                        <div className="pt-6 flex justify-end gap-4">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => router.back()}
-                                className="h-14 px-8 rounded-2xl text-gray-500 font-bold border-gray-200 hover:bg-gray-50 hover:text-gray-900 text-base"
-                            >
-                                Annuler
-                            </Button>
-                            <Button
-                                type="submit"
-                                disabled={isLoading}
-                                className="h-14 px-8 rounded-2xl bg-gray-900 hover:bg-black text-white font-black text-base shadow-lg shadow-gray-900/20 hover:scale-[1.02] active:scale-[0.98] transition-all"
-                            >
-                                {isLoading ? (
-                                    <span className="flex items-center gap-2">
-                                        <div className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                                        Enregistrement...
-                                    </span>
-                                ) : (
-                                    <span className="flex items-center gap-2">
-                                        <Save className="h-5 w-5" />
-                                        Enregistrer Client
-                                    </span>
-                                )}
-                            </Button>
+                        <div className="space-y-1.5">
+                            <label className="text-xs font-semibold text-gray-600">Email</label>
+                            <div className="relative">
+                                <Envelope className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 h-4 w-4" />
+                                <Input
+                                    name="email"
+                                    type="email"
+                                    value={formData.email}
+                                    onChange={handleChange}
+                                    placeholder="jean.dupont@email.com"
+                                    className={`pl-10 h-11 rounded-xl bg-gray-50/70 border-gray-200 focus:bg-white ${errorInputClass(errors.email)}`}
+                                />
+                            </div>
+                            <FieldError message={errors.email} />
                         </div>
-                    </form>
-                </motion.div>
+
+                        <div className="space-y-1.5">
+                            <label className="text-xs font-semibold text-gray-600">Téléphone *</label>
+                            <div className="relative">
+                                <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 h-4 w-4" />
+                                <Input
+                                    name="phone"
+                                    value={formData.phone}
+                                    onChange={handleChange}
+                                    placeholder="06 12 34 56 78"
+                                    className={`pl-10 h-11 rounded-xl bg-gray-50/70 border-gray-200 focus:bg-white ${errorInputClass(errors.phone)}`}
+                                />
+                            </div>
+                            <FieldError message={errors.phone} />
+                        </div>
+
+                        <div className="space-y-1.5">
+                            <label className="text-xs font-semibold text-gray-600">Ville</label>
+                            <Input
+                                name="city"
+                                value={formData.city}
+                                onChange={handleChange}
+                                placeholder="Lyon"
+                                className="h-11 rounded-xl bg-gray-50/70 border-gray-200 focus:bg-white"
+                            />
+                        </div>
+
+                        <div className="sm:col-span-2 space-y-1.5">
+                            <label className="text-xs font-semibold text-gray-600">Adresse</label>
+                            <Input
+                                name="address"
+                                value={formData.address}
+                                onChange={handleChange}
+                                placeholder="123 Avenue..."
+                                className="h-11 rounded-xl bg-gray-50/70 border-gray-200 focus:bg-white"
+                            />
+                        </div>
+                    </div>
+
+                    <div className="pt-3 flex justify-end gap-3">
+                        <Button type="button" variant="ghost" onClick={() => router.back()} className="h-10 px-4 rounded-xl font-semibold text-gray-600">
+                            Annuler
+                        </Button>
+                        <Button type="submit" disabled={isLoading} className="h-10 px-6 rounded-xl bg-gray-900 hover:bg-black text-white font-semibold">
+                            {isLoading ? <Loader className="h-4 w-4 animate-spin" /> : "Enregistrer Client"}
+                        </Button>
+                    </div>
+                </form>
             </div>
         </div>
     );

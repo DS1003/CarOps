@@ -1,6 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
+import { requireSession } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { uploadImage } from "@/lib/cloudinary";
@@ -18,6 +19,7 @@ const VehicleSchema = z.object({
 
 export async function getVehicles() {
     try {
+        await requireSession();
         const vehicles = await prisma.vehicle.findMany({
             include: {
                 owner: true
@@ -43,6 +45,7 @@ export async function getVehicles() {
 
 export async function createVehicle(formData: FormData) {
     try {
+        await requireSession(["ADMIN", "RECEPTION", "SECRETAIRE"]);
         const brand = formData.get("brand") as string;
         const model = formData.get("model") as string;
         const plate = formData.get("plate") as string;
@@ -84,6 +87,7 @@ export async function createVehicle(formData: FormData) {
 
 export async function createVehicleQuick(data: z.infer<typeof VehicleSchema>) {
     try {
+        await requireSession(["ADMIN", "RECEPTION", "SECRETAIRE"]);
         const validatedData = VehicleSchema.parse(data);
         const vehicle = await prisma.vehicle.create({
             data: validatedData,
@@ -102,6 +106,7 @@ export async function createVehicleQuick(data: z.infer<typeof VehicleSchema>) {
 
 export async function updateVehicle(id: string, formData: FormData) {
     try {
+        await requireSession(["ADMIN", "RECEPTION", "SECRETAIRE"]);
         const brand = formData.get("brand") as string;
         const model = formData.get("model") as string;
         const plate = formData.get("plate") as string;
@@ -135,6 +140,7 @@ export async function updateVehicle(id: string, formData: FormData) {
 
 export async function deleteVehicle(id: string) {
     try {
+        await requireSession(["ADMIN"]);
         await prisma.vehicle.delete({
             where: { id },
         });
@@ -143,5 +149,39 @@ export async function deleteVehicle(id: string) {
     } catch (error) {
         console.error("Error deleting vehicle:", error);
         return { success: false, error: "Erreur lors de la suppression du véhicule" };
+    }
+}
+
+export async function getVehicleById(id: string) {
+    try {
+        await requireSession();
+        const vehicle = await prisma.vehicle.findUnique({
+            where: { id },
+            include: {
+                owner: true,
+                interventions: {
+                    orderBy: { dateIn: "desc" },
+                },
+            },
+        });
+        if (!vehicle) return { success: false, error: "Véhicule introuvable" };
+        return {
+            success: true,
+            data: {
+                ...vehicle,
+                createdAt: vehicle.createdAt.toISOString(),
+                owner: {
+                    ...vehicle.owner,
+                    joinedAt: vehicle.owner.joinedAt.toISOString(),
+                },
+                interventions: vehicle.interventions.map((i) => ({
+                    ...i,
+                    dateIn: i.dateIn.toISOString(),
+                    dateOut: i.dateOut ? i.dateOut.toISOString() : null,
+                })),
+            },
+        };
+    } catch (error) {
+        return { success: false, error: "Erreur lors de la récupération du véhicule" };
     }
 }

@@ -1,91 +1,171 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { ChartDataItem } from "@/data/dashboard";
 import { useState } from "react";
+import {
+    ResponsiveContainer,
+    AreaChart,
+    Area,
+    BarChart as RechartsBarChart,
+    Bar,
+    XAxis,
+    YAxis,
+    CartesianGrid,
+    Tooltip,
+} from "recharts";
+import { ChartDataItem } from "@/data/dashboard";
+import { ChartBar, ChartLine } from "reicon-react";
 
 interface BarChartProps {
     data: ChartDataItem[];
 }
 
+function CustomTooltip({
+    active,
+    payload,
+    label,
+}: {
+    active?: boolean;
+    payload?: Array<{ value: number }>;
+    label?: string;
+}) {
+    if (!active || !payload?.length) return null;
+    return (
+        <div className="bg-gray-900 text-white px-3.5 py-2 rounded-xl shadow-lg border border-gray-800 text-xs">
+            <p className="text-gray-400 font-medium uppercase tracking-wider text-[10px]">
+                {label}
+            </p>
+            <p className="text-sm font-bold mt-0.5 tabular-nums">
+                {Number(payload[0].value).toLocaleString("fr-FR")} F CFA
+            </p>
+        </div>
+    );
+}
+
 export function BarChart({ data }: BarChartProps) {
-    const maxValue = Math.max(...data.map(d => d.value));
-    const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+    const [chartType, setChartType] = useState<"area" | "bar">("area");
+
+    const formattedData = data.map((d) => ({
+        ...d,
+        shortName: d.name.slice(0, 3),
+    }));
 
     return (
         <div className="h-full flex flex-col">
-            <div className="flex justify-between items-center mb-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
                 <div>
-                    <h3 className="text-lg font-bold text-gray-900">Activité Financière</h3>
-                    <p className="text-xs text-gray-400 font-medium mt-1">Évolution des revenus sur les derniers mois</p>
+                    <h3 className="text-base sm:text-lg font-bold text-gray-900">
+                        Revenus Mensuels
+                    </h3>
+                    <p className="text-xs text-gray-500 mt-0.5">
+                        Évolution des encaissements sur les 6 derniers mois
+                    </p>
                 </div>
-                <div className="flex items-center gap-2">
-                    <div className="flex items-center gap-1.5">
-                        <div className="w-2 h-2 rounded-full bg-primary"></div>
-                        <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Revenus (€)</span>
-                    </div>
+
+                <div className="flex items-center gap-1 bg-gray-100/80 p-1 rounded-xl border border-gray-200/60">
+                    <button
+                        type="button"
+                        onClick={() => setChartType("area")}
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                            chartType === "area"
+                                ? "bg-white text-gray-900 shadow-xs"
+                                : "text-gray-500 hover:text-gray-800"
+                        }`}
+                    >
+                        <ChartLine className="h-3.5 w-3.5" />
+                        Courbe
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setChartType("bar")}
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                            chartType === "bar"
+                                ? "bg-white text-gray-900 shadow-xs"
+                                : "text-gray-500 hover:text-gray-800"
+                        }`}
+                    >
+                        <ChartBar className="h-3.5 w-3.5" />
+                        Barres
+                    </button>
                 </div>
             </div>
 
-            <div className="flex-1 min-h-[250px] relative flex items-end justify-between gap-2 sm:gap-4 px-2">
-                {/* Y-Axis Lines (Background) */}
-                <div className="absolute inset-0 flex flex-col justify-between pointer-events-none z-0">
-                    {[0, 0.25, 0.5, 0.75, 1].map((tick) => (
-                        <div key={tick} className="w-full border-t border-dashed border-gray-100 relative">
-                            <span className="absolute -top-3 -left-0 text-[9px] text-gray-300 font-bold">
-                                {Math.round(maxValue * (1 - tick))}
-                            </span>
-                        </div>
-                    ))}
-                </div>
-
-                {data.map((item, i) => {
-                    const heightPercent = (item.value / maxValue) * 100;
-                    const isHovered = hoveredIndex === i;
-
-                    return (
-                        <div
-                            key={i}
-                            className="flex flex-col items-center justify-end flex-1 h-full z-10 relative group"
-                            onMouseEnter={() => setHoveredIndex(i)}
-                            onMouseLeave={() => setHoveredIndex(null)}
+            <div className="flex-1 min-h-[260px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                    {chartType === "area" ? (
+                        <AreaChart
+                            data={formattedData}
+                            margin={{ top: 10, right: 8, left: -12, bottom: 0 }}
                         >
-                            {/* Tooltip */}
-                            <motion.div
-                                initial={{ opacity: 0, y: 10, scale: 0.9 }}
-                                animate={{ opacity: isHovered ? 1 : 0, y: isHovered ? -10 : 10, scale: isHovered ? 1 : 0.9 }}
-                                className="absolute bottom-full mb-2 z-20 pointer-events-none"
-                            >
-                                <div className="bg-gray-900 text-white text-[10px] font-bold px-3 py-1.5 rounded-lg shadow-xl flex flex-col items-center whitespace-nowrap">
-                                    <span className="text-gray-400 text-[9px] uppercase tracking-wider mb-0.5">{item.name}</span>
-                                    <span className="text-sm">{item.value.toLocaleString()} €</span>
-                                    <div className="w-2 h-2 bg-gray-900 rotate-45 absolute -bottom-1"></div>
-                                </div>
-                            </motion.div>
-
-                            {/* Bar */}
-                            <motion.div
-                                initial={{ height: 0 }}
-                                animate={{ height: `${heightPercent}%` }}
-                                transition={{ duration: 1.2, delay: i * 0.1, ease: [0.22, 1, 0.36, 1] }}
-                                className={`w-full max-w-[40px] rounded-t-2xl relative overflow-hidden transition-all duration-300 ${isHovered ? 'bg-primary shadow-[0_0_20px_rgba(239,68,68,0.3)]' : 'bg-gray-100 hover:bg-gray-200'
-                                    }`}
-                            >
-                                <motion.div
-                                    className="absolute inset-0 bg-gradient-to-t from-black/5 to-transparent"
-                                    initial={{ opacity: 0 }}
-                                    animate={{ opacity: 1 }}
-                                />
-                            </motion.div>
-
-                            {/* Label */}
-                            <span className={`text-[10px] font-bold uppercase mt-3 transition-colors duration-300 ${isHovered ? 'text-primary' : 'text-gray-400'
-                                }`}>
-                                {item.name.substring(0, 3)}
-                            </span>
-                        </div>
-                    );
-                })}
+                            <defs>
+                                <linearGradient id="revenueFill" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stopColor="#E31B23" stopOpacity={0.22} />
+                                    <stop offset="100%" stopColor="#E31B23" stopOpacity={0.0} />
+                                </linearGradient>
+                            </defs>
+                            <CartesianGrid
+                                strokeDasharray="3 3"
+                                vertical={false}
+                                stroke="#F1F5F9"
+                            />
+                            <XAxis
+                                dataKey="shortName"
+                                axisLine={false}
+                                tickLine={false}
+                                tick={{ fill: "#94A3B8", fontSize: 11, fontWeight: 600 }}
+                                dy={8}
+                            />
+                            <YAxis
+                                axisLine={false}
+                                tickLine={false}
+                                tick={{ fill: "#94A3B8", fontSize: 11, fontWeight: 500 }}
+                                tickFormatter={(v) => `${v} F`}
+                            />
+                            <Tooltip content={<CustomTooltip />} />
+                            <Area
+                                type="monotone"
+                                dataKey="value"
+                                stroke="#E31B23"
+                                strokeWidth={2.5}
+                                fill="url(#revenueFill)"
+                                activeDot={{ r: 5, fill: "#E31B23", stroke: "#fff", strokeWidth: 2 }}
+                            />
+                        </AreaChart>
+                    ) : (
+                        <RechartsBarChart
+                            data={formattedData}
+                            margin={{ top: 10, right: 8, left: -12, bottom: 0 }}
+                        >
+                            <CartesianGrid
+                                strokeDasharray="3 3"
+                                vertical={false}
+                                stroke="#F1F5F9"
+                            />
+                            <XAxis
+                                dataKey="shortName"
+                                axisLine={false}
+                                tickLine={false}
+                                tick={{ fill: "#94A3B8", fontSize: 11, fontWeight: 600 }}
+                                dy={8}
+                            />
+                            <YAxis
+                                axisLine={false}
+                                tickLine={false}
+                                tick={{ fill: "#94A3B8", fontSize: 11, fontWeight: 500 }}
+                                tickFormatter={(v) => `${v} F`}
+                            />
+                            <Tooltip
+                                content={<CustomTooltip />}
+                                cursor={{ fill: "rgba(241, 245, 249, 0.7)" }}
+                            />
+                            <Bar
+                                dataKey="value"
+                                fill="#E31B23"
+                                radius={[8, 8, 0, 0]}
+                                maxBarSize={44}
+                            />
+                        </RechartsBarChart>
+                    )}
+                </ResponsiveContainer>
             </div>
         </div>
     );

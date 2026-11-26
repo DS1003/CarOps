@@ -1,6 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
+import { requireSession } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
@@ -14,6 +15,7 @@ const ClientSchema = z.object({
 
 export async function getClients() {
     try {
+        await requireSession();
         const clients = await prisma.client.findMany({
             include: {
                 _count: {
@@ -37,6 +39,7 @@ export async function getClients() {
 
 export async function getClientById(id: string) {
     try {
+        await requireSession();
         const client = await prisma.client.findUnique({
             where: { id },
             include: {
@@ -55,6 +58,7 @@ export async function getClientById(id: string) {
 
 export async function createClient(data: any) {
     try {
+        await requireSession(["ADMIN", "RECEPTION", "SECRETAIRE"]);
         const validatedData = ClientSchema.parse(data);
 
         console.log("DEBUG - Creating client with data:", validatedData);
@@ -96,6 +100,7 @@ export async function createClient(data: any) {
 
 export async function updateClient(id: string, data: Partial<z.infer<typeof ClientSchema>>) {
     try {
+        await requireSession(["ADMIN", "RECEPTION", "SECRETAIRE"]);
         const client = await prisma.client.update({
             where: { id },
             data,
@@ -111,6 +116,7 @@ export async function updateClient(id: string, data: Partial<z.infer<typeof Clie
 
 export async function deleteClient(id: string) {
     try {
+        await requireSession(["ADMIN"]);
         await prisma.client.delete({
             where: { id },
         });

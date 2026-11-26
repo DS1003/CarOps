@@ -4,19 +4,22 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ArrowLeft, Save, Car, CreditCard, Calendar, Palette, Gauge, User, ImagePlus, X } from "lucide-react";
-import { motion } from "framer-motion";
+import { FieldError } from "@/components/ui/field-error";
+import { FieldErrors, errorInputClass } from "@/lib/form-validation";
+import { ArrowLeft, Car, User, Plus, CloseCircle, Loader } from "reicon-react";
 import { createVehicle } from "@/app/actions/vehicles";
 
 export function NewVehicleForm({ clients }: { clients: any[] }) {
     const router = useRouter();
     const [isLoading, setIsLoading] = useState(false);
+    const [serverError, setServerError] = useState<string | null>(null);
+    const [errors, setErrors] = useState<FieldErrors<"ownerId" | "brand" | "model" | "plate" | "year" | "color" | "mileage">>({});
     const [formData, setFormData] = useState({
         ownerId: "",
         brand: "",
         model: "",
         plate: "",
-        year: "",
+        year: String(new Date().getFullYear()),
         type: "Berline",
         color: "",
         mileage: "",
@@ -25,7 +28,11 @@ export function NewVehicleForm({ clients }: { clients: any[] }) {
     const [preview, setPreview] = useState<string | null>(null);
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-        setFormData({ ...formData, [e.target.name]: e.target.value });
+        const key = e.target.name as keyof typeof formData;
+        setFormData({ ...formData, [key]: e.target.value });
+        if (errors[key as keyof typeof errors]) {
+            setErrors({ ...errors, [key]: undefined });
+        }
     };
 
     const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -36,12 +43,33 @@ export function NewVehicleForm({ clients }: { clients: any[] }) {
         }
     };
 
+    const validate = (): boolean => {
+        const next: FieldErrors<"ownerId" | "brand" | "model" | "plate" | "year" | "color" | "mileage"> = {};
+        if (!formData.ownerId) next.ownerId = "Veuillez sélectionner un propriétaire.";
+        if (!formData.brand.trim()) next.brand = "La marque est requise.";
+        if (!formData.model.trim()) next.model = "Le modèle est requis.";
+        if (!formData.plate.trim()) next.plate = "L'immatriculation est requise.";
+        const y = Number(formData.year);
+        const maxYear = new Date().getFullYear() + 1;
+        if (!formData.year || Number.isNaN(y) || y < 1900 || y > maxYear) {
+            next.year = `Année entre 1900 et ${maxYear}.`;
+        }
+        if (!formData.color.trim()) next.color = "La couleur est requise.";
+        if (formData.mileage === "" || Number(formData.mileage) < 0 || Number.isNaN(Number(formData.mileage))) {
+            next.mileage = "Le kilométrage est requis (>= 0).";
+        }
+        setErrors(next);
+        return Object.keys(next).length === 0;
+    };
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        setServerError(null);
+        if (!validate()) return;
         setIsLoading(true);
 
         const data = new FormData();
-        Object.keys(formData).forEach(key => {
+        Object.keys(formData).forEach((key) => {
             data.append(key, String((formData as any)[key]));
         });
         if (image) {
@@ -53,194 +81,164 @@ export function NewVehicleForm({ clients }: { clients: any[] }) {
         if (result.success) {
             router.push("/reception");
         } else {
-            alert(result.error);
+            setServerError(result.error || "Erreur lors de l'enregistrement.");
             setIsLoading(false);
         }
     };
 
     return (
-        <div className="max-w-3xl mx-auto space-y-8">
-            <div className="flex items-center gap-4 mb-8">
+        <div className="max-w-3xl mx-auto space-y-6">
+            <div className="flex items-center gap-3">
                 <Button
-                    variant="ghost"
+                    variant="outline"
+                    size="icon"
                     onClick={() => router.back()}
-                    className="h-12 w-12 rounded-full hover:bg-white hover:shadow-md transition-all"
+                    className="h-10 w-10 rounded-xl border-gray-200"
                 >
-                    <ArrowLeft className="h-6 w-6 text-gray-600" />
+                    <ArrowLeft className="h-4 w-4" />
                 </Button>
                 <div>
-                    <h1 className="text-3xl font-black text-gray-900 tracking-tight">Nouveau Véhicule</h1>
-                    <p className="text-gray-500 font-medium">Enregistrer un véhicule dans le parc.</p>
+                    <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">Nouveau Véhicule</h1>
+                    <p className="text-sm text-gray-500">Enregistrer un véhicule dans le parc.</p>
                 </div>
             </div>
 
-            <motion.div
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                className="bg-white rounded-[2.5rem] shadow-xl shadow-gray-900/5 border border-gray-100 p-8 md:p-12 overflow-hidden relative"
-            >
-                <form onSubmit={handleSubmit} className="space-y-8 relative z-10">
-                    {/* Photo Upload */}
-                    <div className="space-y-2">
-                        <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1">Photo du véhicule</label>
-                        <div className="relative group">
-                            {preview ? (
-                                <div className="relative h-64 w-full rounded-2xl overflow-hidden border border-gray-100 shadow-inner">
-                                    <img src={preview} alt="Preview" className="h-full w-full object-cover" />
-                                    <button
-                                        type="button"
-                                        onClick={() => { setPreview(null); setImage(null); }}
-                                        className="absolute top-4 right-4 h-10 w-10 bg-black/50 text-white rounded-full flex items-center justify-center hover:bg-black transition-colors backdrop-blur-sm"
-                                    >
-                                        <X className="h-5 w-5" />
-                                    </button>
-                                </div>
-                            ) : (
-                                <label className="flex flex-col items-center justify-center h-64 w-full border-2 border-dashed border-gray-100 rounded-3xl hover:border-primary/50 hover:bg-primary/5 transition-all cursor-pointer group bg-gray-50/30">
-                                    <div className="h-16 w-16 rounded-2xl bg-white shadow-sm flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-                                        <ImagePlus className="h-8 w-8 text-gray-300 group-hover:text-primary transition-colors" />
-                                    </div>
-                                    <span className="text-sm font-bold text-gray-400 group-hover:text-primary">Cliquez pour ajouter une photo</span>
-                                    <input type="file" className="hidden" accept="image/*" onChange={handleImageChange} />
-                                </label>
-                            )}
-                        </div>
+            <div className="bg-white rounded-2xl shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)] border border-gray-200/80 p-5 sm:p-8">
+                {serverError && (
+                    <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-red-700">
+                        {serverError}
+                    </div>
+                )}
+                <form noValidate onSubmit={handleSubmit} className="space-y-5">
+                    <div className="space-y-1.5">
+                        <label className="text-xs font-semibold text-gray-600">Photo du véhicule</label>
+                        {preview ? (
+                            <div className="relative h-48 w-full rounded-xl overflow-hidden border border-gray-200">
+                                <img src={preview} alt="Preview" className="h-full w-full object-cover" />
+                                <button
+                                    type="button"
+                                    onClick={() => { setPreview(null); setImage(null); }}
+                                    className="absolute top-3 right-3 h-8 w-8 bg-black/60 text-white rounded-full flex items-center justify-center hover:bg-black"
+                                >
+                                    <CloseCircle className="h-4 w-4" />
+                                </button>
+                            </div>
+                        ) : (
+                            <label className="flex flex-col items-center justify-center h-36 w-full border-2 border-dashed border-gray-200 rounded-xl hover:border-primary/50 hover:bg-primary/5 transition-all cursor-pointer group bg-gray-50/40">
+                                <Plus className="h-6 w-6 text-gray-400 group-hover:text-primary" />
+                                <span className="text-xs font-medium text-gray-500 mt-1.5 group-hover:text-primary">
+                                    Cliquez pour ajouter une photo
+                                </span>
+                                <input type="file" className="hidden" accept="image/*" onChange={handleImageChange} />
+                            </label>
+                        )}
                     </div>
 
-                    <div className="space-y-2">
-                        <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1">Propriétaire</label>
+                    <div className="space-y-1.5">
+                        <label className="text-xs font-semibold text-gray-600">Propriétaire *</label>
                         <div className="relative">
-                            <User className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 h-5 w-5 pointer-events-none" />
+                            <User className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 h-4 w-4 pointer-events-none" />
                             <select
                                 name="ownerId"
                                 value={formData.ownerId}
                                 onChange={handleChange}
-                                required
-                                className="w-full pl-12 h-14 rounded-2xl bg-gray-50 border-gray-100 focus:bg-white focus:ring-4 focus:ring-primary/10 transition-all text-base font-semibold appearance-none cursor-pointer"
+                                className={`w-full pl-10 pr-3 h-11 rounded-xl bg-gray-50/70 border border-gray-200 focus:bg-white text-sm font-semibold ${errorInputClass(errors.ownerId)}`}
                             >
-                                <option value="" disabled>Sélectionner un client...</option>
-                                {clients.map(client => (
+                                <option value="">Sélectionner un client...</option>
+                                {clients.map((client) => (
                                     <option key={client.id} value={client.id}>
-                                        {client.name} - {client.email}
+                                        {client.name} {client.phone ? `(${client.phone})` : ""}
                                     </option>
                                 ))}
                             </select>
                         </div>
+                        <FieldError message={errors.ownerId} />
                     </div>
 
-                    <div className="grid md:grid-cols-2 gap-6">
-                        <div className="space-y-2">
-                            <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1">Marque</label>
-                            <div className="relative">
-                                <Car className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 h-5 w-5" />
-                                <Input
-                                    name="brand"
-                                    value={formData.brand}
-                                    onChange={handleChange}
-                                    placeholder="ex. Peugeot"
-                                    required
-                                    className="pl-12 h-14 rounded-2xl bg-gray-50 border-gray-100 focus:bg-white transition-all text-base font-semibold"
-                                />
-                            </div>
+                    <div className="grid sm:grid-cols-2 gap-4">
+                        <div className="space-y-1.5">
+                            <label className="text-xs font-semibold text-gray-600">Marque *</label>
+                            <Input
+                                name="brand"
+                                value={formData.brand}
+                                onChange={handleChange}
+                                placeholder="ex. Peugeot"
+                                className={`h-11 rounded-xl bg-gray-50/70 border-gray-200 focus:bg-white ${errorInputClass(errors.brand)}`}
+                            />
+                            <FieldError message={errors.brand} />
                         </div>
-
-                        <div className="space-y-2">
-                            <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1">Modèle</label>
+                        <div className="space-y-1.5">
+                            <label className="text-xs font-semibold text-gray-600">Modèle *</label>
                             <div className="relative">
-                                <Car className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 h-5 w-5" />
+                                <Car className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 h-4 w-4" />
                                 <Input
                                     name="model"
                                     value={formData.model}
                                     onChange={handleChange}
                                     placeholder="ex. 3008"
-                                    required
-                                    className="pl-12 h-14 rounded-2xl bg-gray-50 border-gray-100 focus:bg-white transition-all text-base font-semibold"
+                                    className={`pl-10 h-11 rounded-xl bg-gray-50/70 border-gray-200 focus:bg-white ${errorInputClass(errors.model)}`}
                                 />
                             </div>
+                            <FieldError message={errors.model} />
                         </div>
-
-                        <div className="space-y-2">
-                            <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1">Immatriculation</label>
-                            <div className="relative">
-                                <CreditCard className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 h-5 w-5" />
-                                <Input
-                                    name="plate"
-                                    value={formData.plate}
-                                    onChange={handleChange}
-                                    placeholder="AA-123-BB"
-                                    required
-                                    className="pl-12 h-14 rounded-2xl bg-gray-50 border-gray-100 focus:bg-white transition-all text-base font-semibold uppercase font-mono"
-                                />
-                            </div>
+                        <div className="space-y-1.5">
+                            <label className="text-xs font-semibold text-gray-600">Immatriculation *</label>
+                            <Input
+                                name="plate"
+                                value={formData.plate}
+                                onChange={handleChange}
+                                placeholder="AA-123-BB"
+                                className={`h-11 rounded-xl bg-gray-50/70 border-gray-200 focus:bg-white uppercase font-mono ${errorInputClass(errors.plate)}`}
+                            />
+                            <FieldError message={errors.plate} />
                         </div>
-
-                        <div className="space-y-2">
-                            <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1">Année</label>
-                            <div className="relative">
-                                <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 h-5 w-5" />
-                                <Input
-                                    name="year"
-                                    type="number"
-                                    value={formData.year}
-                                    onChange={handleChange}
-                                    placeholder="2023"
-                                    required
-                                    className="pl-12 h-14 rounded-2xl bg-gray-50 border-gray-100 focus:bg-white transition-all text-base font-semibold"
-                                />
-                            </div>
+                        <div className="space-y-1.5">
+                            <label className="text-xs font-semibold text-gray-600">Année *</label>
+                            <Input
+                                name="year"
+                                type="number"
+                                value={formData.year}
+                                onChange={handleChange}
+                                placeholder="2023"
+                                className={`h-11 rounded-xl bg-gray-50/70 border-gray-200 focus:bg-white ${errorInputClass(errors.year)}`}
+                            />
+                            <FieldError message={errors.year} />
                         </div>
-
-                        <div className="space-y-2">
-                            <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1">Couleur</label>
-                            <div className="relative">
-                                <Palette className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 h-5 w-5" />
-                                <Input
-                                    name="color"
-                                    value={formData.color}
-                                    onChange={handleChange}
-                                    placeholder="ex. Blanc Nacré"
-                                    required
-                                    className="pl-12 h-14 rounded-2xl bg-gray-50 border-gray-100 focus:bg-white transition-all text-base font-semibold"
-                                />
-                            </div>
+                        <div className="space-y-1.5">
+                            <label className="text-xs font-semibold text-gray-600">Couleur *</label>
+                            <Input
+                                name="color"
+                                value={formData.color}
+                                onChange={handleChange}
+                                placeholder="ex. Blanc Nacré"
+                                className={`h-11 rounded-xl bg-gray-50/70 border-gray-200 focus:bg-white ${errorInputClass(errors.color)}`}
+                            />
+                            <FieldError message={errors.color} />
                         </div>
-
-                        <div className="space-y-2">
-                            <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1">Kilométrage</label>
-                            <div className="relative">
-                                <Gauge className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 h-5 w-5" />
-                                <Input
-                                    name="mileage"
-                                    type="number"
-                                    value={formData.mileage}
-                                    onChange={handleChange}
-                                    placeholder="15000"
-                                    required
-                                    className="pl-12 h-14 rounded-2xl bg-gray-50 border-gray-100 focus:bg-white transition-all text-base font-semibold"
-                                />
-                            </div>
+                        <div className="space-y-1.5">
+                            <label className="text-xs font-semibold text-gray-600">Kilométrage *</label>
+                            <Input
+                                name="mileage"
+                                type="number"
+                                value={formData.mileage}
+                                onChange={handleChange}
+                                placeholder="15000"
+                                className={`h-11 rounded-xl bg-gray-50/70 border-gray-200 focus:bg-white ${errorInputClass(errors.mileage)}`}
+                            />
+                            <FieldError message={errors.mileage} />
                         </div>
                     </div>
 
-                    <div className="pt-6 flex justify-end gap-4">
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => router.back()}
-                            className="h-14 px-8 rounded-2xl text-gray-500 font-bold border-gray-200 hover:bg-gray-50 text-base"
-                        >
+                    <div className="pt-3 flex justify-end gap-3">
+                        <Button type="button" variant="ghost" onClick={() => router.back()} className="h-10 px-4 rounded-xl font-semibold text-gray-600">
                             Annuler
                         </Button>
-                        <Button
-                            type="submit"
-                            disabled={isLoading}
-                            className="h-14 px-8 rounded-2xl bg-gray-900 hover:bg-black text-white font-black text-base shadow-lg shadow-gray-900/20 hover:scale-[1.02] active:scale-[0.98] transition-all"
-                        >
-                            {isLoading ? "Enregistrement..." : "Enregistrer Véhicule"}
+                        <Button type="submit" disabled={isLoading} className="h-10 px-6 rounded-xl bg-gray-900 hover:bg-black text-white font-semibold">
+                            {isLoading ? <Loader className="h-4 w-4 animate-spin" /> : "Enregistrer Véhicule"}
                         </Button>
                     </div>
                 </form>
-            </motion.div>
+            </div>
         </div>
     );
 }

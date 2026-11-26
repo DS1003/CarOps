@@ -4,8 +4,10 @@ import { useState, useEffect } from "react";
 import { Dialog, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { FieldError } from "@/components/ui/field-error";
+import { FieldErrors, errorInputClass } from "@/lib/form-validation";
 import { Product } from "@/types";
-import { Package, Tag, DollarSign, Database, AlertCircle } from "lucide-react";
+import { Box, Banknote, AlertCircle } from "reicon-react";
 
 interface ProductModalProps {
     isOpen: boolean;
@@ -23,6 +25,7 @@ export function ProductModal({ isOpen, onClose, onSave, product }: ProductModalP
         minStock: 0,
         unit: "Pièce",
     });
+    const [errors, setErrors] = useState<FieldErrors<"name" | "category" | "price" | "stock" | "minStock" | "unit">>({});
 
     useEffect(() => {
         if (product) {
@@ -37,10 +40,24 @@ export function ProductModal({ isOpen, onClose, onSave, product }: ProductModalP
                 unit: "Pièce",
             });
         }
+        setErrors({});
     }, [product, isOpen]);
+
+    const validate = (): boolean => {
+        const next: FieldErrors<"name" | "category" | "price" | "stock" | "minStock" | "unit"> = {};
+        if (!formData.name?.trim()) next.name = "La désignation est requise.";
+        if (!formData.category?.trim()) next.category = "La catégorie est requise.";
+        if ((formData.price ?? 0) < 0) next.price = "Le prix ne peut pas être négatif.";
+        if ((formData.stock ?? 0) < 0) next.stock = "Stock invalide.";
+        if ((formData.minStock ?? 0) < 0) next.minStock = "Seuil invalide.";
+        if (!formData.unit?.trim()) next.unit = "L'unité est requise.";
+        setErrors(next);
+        return Object.keys(next).length === 0;
+    };
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
+        if (!validate()) return;
         onSave(formData);
         onClose();
     };
@@ -52,97 +69,109 @@ export function ProductModal({ isOpen, onClose, onSave, product }: ProductModalP
             title={product ? "Modifier le produit" : "Ajouter un produit"}
             description={product ? "Mise à jour des informations de stock." : "Référencez une nouvelle pièce dans RV 69."}
         >
-            <form onSubmit={handleSubmit} className="space-y-6">
-                <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-gray-400 ml-1 uppercase tracking-widest">Désignation</label>
+            <form noValidate onSubmit={handleSubmit} className="space-y-4">
+                <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-gray-600">Désignation *</label>
                     <div className="relative">
-                        <Package className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 h-4 w-4" />
+                        <Box className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 h-4 w-4" />
                         <Input
-                            required
                             placeholder="Ex: Filtre à Huile Purflux"
-                            className="pl-12 h-12 bg-gray-50/50 border-transparent rounded-xl focus:bg-white focus:border-gray-200 focus:shadow-sm transition-all text-sm font-medium"
+                            className={`pl-10 h-11 bg-gray-50/70 border-gray-200 rounded-xl focus:bg-white text-sm ${errorInputClass(errors.name)}`}
                             value={formData.name}
-                            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                            onChange={(e) => {
+                                setFormData({ ...formData, name: e.target.value });
+                                if (errors.name) setErrors({ ...errors, name: undefined });
+                            }}
                         />
                     </div>
+                    <FieldError message={errors.name} />
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="space-y-2">
-                        <label className="text-[10px] font-bold text-gray-400 ml-1 uppercase tracking-widest">Catégorie</label>
-                        <div className="relative">
-                            <Tag className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 h-4 w-4" />
-                            <Input
-                                required
-                                placeholder="Fluides, Moteur..."
-                                className="pl-12 h-12 bg-gray-50/50 border-transparent rounded-xl focus:bg-white focus:border-gray-200 focus:shadow-sm transition-all text-sm font-medium"
-                                value={formData.category}
-                                onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                            />
-                        </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                        <label className="text-xs font-semibold text-gray-600">Catégorie *</label>
+                        <Input
+                            placeholder="Fluides, Moteur..."
+                            className={`h-11 bg-gray-50/70 border-gray-200 rounded-xl focus:bg-white text-sm ${errorInputClass(errors.category)}`}
+                            value={formData.category}
+                            onChange={(e) => {
+                                setFormData({ ...formData, category: e.target.value });
+                                if (errors.category) setErrors({ ...errors, category: undefined });
+                            }}
+                        />
+                        <FieldError message={errors.category} />
                     </div>
-                    <div className="space-y-2">
-                        <label className="text-[10px] font-bold text-gray-400 ml-1 uppercase tracking-widest">Prix de vente (€)</label>
+                    <div className="space-y-1.5">
+                        <label className="text-xs font-semibold text-gray-600">Prix de vente (F CFA) *</label>
                         <div className="relative">
-                            <DollarSign className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 h-4 w-4" />
+                            <Banknote className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 h-4 w-4" />
                             <Input
                                 type="number"
                                 step="0.01"
-                                required
                                 placeholder="0.00"
-                                className="pl-12 h-12 bg-gray-50/50 border-transparent rounded-xl focus:bg-white focus:border-gray-200 focus:shadow-sm transition-all text-sm font-medium"
+                                className={`pl-10 h-11 bg-gray-50/70 border-gray-200 rounded-xl focus:bg-white text-sm ${errorInputClass(errors.price)}`}
                                 value={formData.price}
-                                onChange={(e) => setFormData({ ...formData, price: parseFloat(e.target.value) })}
+                                onChange={(e) => {
+                                    setFormData({ ...formData, price: parseFloat(e.target.value) || 0 });
+                                    if (errors.price) setErrors({ ...errors, price: undefined });
+                                }}
                             />
                         </div>
+                        <FieldError message={errors.price} />
                     </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <div className="space-y-2">
-                        <label className="text-[10px] font-bold text-gray-400 ml-1 uppercase tracking-widest">Stock Actuel</label>
-                        <div className="relative">
-                            <Database className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 h-4 w-4" />
-                            <Input
-                                type="number"
-                                required
-                                className="pl-12 h-12 bg-gray-50/50 border-transparent rounded-xl focus:bg-white focus:border-gray-200 focus:shadow-sm transition-all text-sm font-medium"
-                                value={formData.stock}
-                                onChange={(e) => setFormData({ ...formData, stock: parseInt(e.target.value) })}
-                            />
-                        </div>
-                    </div>
-                    <div className="space-y-2">
-                        <label className="text-[10px] font-bold text-gray-400 ml-1 uppercase tracking-widest">Stock d'alerte</label>
-                        <div className="relative">
-                            <AlertCircle className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 h-4 w-4" />
-                            <Input
-                                type="number"
-                                required
-                                className="pl-12 h-12 bg-gray-50/50 border-transparent rounded-xl focus:bg-white focus:border-gray-200 focus:shadow-sm transition-all text-sm font-medium"
-                                value={formData.minStock}
-                                onChange={(e) => setFormData({ ...formData, minStock: parseInt(e.target.value) })}
-                            />
-                        </div>
-                    </div>
-                    <div className="space-y-2">
-                        <label className="text-[10px] font-bold text-gray-400 ml-1 uppercase tracking-widest">Unité</label>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="space-y-1.5">
+                        <label className="text-xs font-semibold text-gray-600">Stock actuel</label>
                         <Input
-                            required
-                            placeholder="Pièce, Litre..."
-                            className="h-12 bg-gray-50/50 border-transparent rounded-xl focus:bg-white focus:border-gray-200 focus:shadow-sm transition-all text-sm font-medium"
-                            value={formData.unit}
-                            onChange={(e) => setFormData({ ...formData, unit: e.target.value })}
+                            type="number"
+                            className={`h-11 bg-gray-50/70 border-gray-200 rounded-xl focus:bg-white text-sm ${errorInputClass(errors.stock)}`}
+                            value={formData.stock}
+                            onChange={(e) => {
+                                setFormData({ ...formData, stock: parseInt(e.target.value) || 0 });
+                                if (errors.stock) setErrors({ ...errors, stock: undefined });
+                            }}
                         />
+                        <FieldError message={errors.stock} />
+                    </div>
+                    <div className="space-y-1.5">
+                        <label className="text-xs font-semibold text-gray-600">Stock d&apos;alerte</label>
+                        <div className="relative">
+                            <AlertCircle className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 h-4 w-4" />
+                            <Input
+                                type="number"
+                                className={`pl-10 h-11 bg-gray-50/70 border-gray-200 rounded-xl focus:bg-white text-sm ${errorInputClass(errors.minStock)}`}
+                                value={formData.minStock}
+                                onChange={(e) => {
+                                    setFormData({ ...formData, minStock: parseInt(e.target.value) || 0 });
+                                    if (errors.minStock) setErrors({ ...errors, minStock: undefined });
+                                }}
+                            />
+                        </div>
+                        <FieldError message={errors.minStock} />
+                    </div>
+                    <div className="space-y-1.5">
+                        <label className="text-xs font-semibold text-gray-600">Unité *</label>
+                        <Input
+                            placeholder="Pièce, Litre..."
+                            className={`h-11 bg-gray-50/70 border-gray-200 rounded-xl focus:bg-white text-sm ${errorInputClass(errors.unit)}`}
+                            value={formData.unit}
+                            onChange={(e) => {
+                                setFormData({ ...formData, unit: e.target.value });
+                                if (errors.unit) setErrors({ ...errors, unit: undefined });
+                            }}
+                        />
+                        <FieldError message={errors.unit} />
                     </div>
                 </div>
 
-                <DialogFooter className="mt-10">
-                    <Button type="button" variant="ghost" onClick={onClose} className="h-12 px-6 rounded-xl text-gray-400 font-bold uppercase text-[10px] tracking-widest">
+                <DialogFooter>
+                    <Button type="button" variant="ghost" onClick={onClose} className="h-10 px-4 rounded-xl text-gray-600 font-semibold">
                         Annuler
                     </Button>
-                    <Button type="submit" className="h-12 px-10 rounded-xl bg-gray-900 text-white shadow-xl shadow-gray-200 font-bold transition-all hover:scale-[1.02] active:scale-[0.98]">
-                        {product ? "Mise à jour" : "Ajouter au stock"}
+                    <Button type="submit" className="h-10 px-6 rounded-xl bg-gray-900 hover:bg-black text-white font-semibold">
+                        {product ? "Mettre à jour" : "Ajouter au stock"}
                     </Button>
                 </DialogFooter>
             </form>

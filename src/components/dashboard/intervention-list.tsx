@@ -1,33 +1,48 @@
 "use client";
 
 import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import {
-    Search, Plus, User, Car,
-    Calendar, CheckCircle2, Clock, AlertCircle, FileText,
-    ArrowRight, Edit, Trash2, Filter
-} from "lucide-react";
+    Search,
+    Plus,
+    User,
+    Car,
+    Calendar,
+    ArrowRight,
+    Trash,
+    ClipboardList,
+    ArrowLeft,
+} from "reicon-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useRouter } from "next/navigation";
+import { deleteIntervention } from "@/app/actions/interventions";
+
+const TABS = ["Tous", "En attente", "En cours", "Terminé", "Facturée"];
+
+const STATUS_STYLE: Record<string, { badge: string; dot: string }> = {
+    "Terminé": { badge: "bg-emerald-50 text-emerald-700 border-emerald-200", dot: "bg-emerald-500" },
+    "En cours": { badge: "bg-blue-50 text-blue-700 border-blue-200", dot: "bg-blue-500" },
+    "En attente": { badge: "bg-amber-50 text-amber-700 border-amber-200", dot: "bg-amber-500" },
+    "Facturée": { badge: "bg-purple-50 text-purple-700 border-purple-200", dot: "bg-purple-500" },
+};
 
 export function InterventionList({ initialInterventions }: { initialInterventions: any[] }) {
     const router = useRouter();
     const [selectedTab, setSelectedTab] = useState("Tous");
     const [searchTerm, setSearchTerm] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
+    const [deletingId, setDeletingId] = useState<string | null>(null);
     const itemsPerPage = 6;
 
-    const tabs = ["Tous", "En attente", "En cours", "Terminé", "Facturée"];
-
-    const filteredInterventions = initialInterventions.filter(int => {
+    const filteredInterventions = initialInterventions.filter((int) => {
         const query = searchTerm.toLowerCase();
         const matchesSearch =
-            int.client.name.toLowerCase().includes(query) ||
-            int.vehicle.plate.toLowerCase().includes(query) ||
-            int.vehicle.brand.toLowerCase().includes(query) ||
-            int.vehicle.model.toLowerCase().includes(query) ||
-            (int.customId && int.customId.toLowerCase().includes(query));
+            (int.client?.name || "").toLowerCase().includes(query) ||
+            (int.vehicle?.plate || "").toLowerCase().includes(query) ||
+            (int.vehicle?.brand || "").toLowerCase().includes(query) ||
+            (int.vehicle?.model || "").toLowerCase().includes(query) ||
+            (int.type || "").toLowerCase().includes(query) ||
+            (int.customId || "").toLowerCase().includes(query);
         const matchesTab = selectedTab === "Tous" || int.status === selectedTab;
         return matchesSearch && matchesTab;
     });
@@ -38,51 +53,63 @@ export function InterventionList({ initialInterventions }: { initialIntervention
         currentPage * itemsPerPage
     );
 
-    const getStatusStyle = (status: string) => {
-        switch (status) {
-            case "Terminé": return "bg-emerald-50 text-emerald-700 border-emerald-100";
-            case "En cours": return "bg-blue-50 text-blue-700 border-blue-100";
-            case "En attente": return "bg-amber-50 text-amber-700 border-amber-100";
-            case "Facturée": return "bg-purple-50 text-purple-700 border-purple-100";
-            default: return "bg-gray-50 text-gray-700 border-gray-100";
+    const handleDelete = async (id: string, label: string) => {
+        if (!confirm(`Supprimer le dossier ${label} ? Cette action est irréversible.`)) return;
+        setDeletingId(id);
+        const res = await deleteIntervention(id);
+        if (!res.success) {
+            alert(res.error || "Erreur lors de la suppression");
+        } else {
+            router.refresh();
         }
+        setDeletingId(null);
     };
 
     return (
-        <div className="space-y-8">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="space-y-6">
+            {/* Header */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-4xl font-black text-gray-900 tracking-tighter uppercase italic">
-                        RV <span className="text-primary">69</span> <span className="text-gray-400 not-italic lowercase">Atelier</span>
+                    <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">
+                        Fiches d&apos;Intervention
                     </h1>
-                    <p className="text-gray-500 font-medium">Gestion et suivi des interventions techniques en temps réel.</p>
+                    <p className="text-sm text-gray-500 mt-1">
+                        Suivi des dossiers atelier en temps réel ({filteredInterventions.length}).
+                    </p>
                 </div>
-                <Button onClick={() => router.push("/reception/intervention/nouveau")} className="h-14 bg-gray-900 hover:bg-black text-white rounded-2xl gap-3 font-black px-8 transition-all hover:scale-[1.02] shadow-xl shadow-gray-200">
-                    <Plus className="h-5 w-5" /> NOUVEAU DOSSIER
+                <Button
+                    onClick={() => router.push("/reception/intervention/nouveau")}
+                    className="h-11 bg-gray-900 hover:bg-black text-white rounded-xl gap-2 font-semibold px-5 shadow-sm w-full sm:w-auto"
+                >
+                    <Plus className="h-4 w-4" /> Nouveau Dossier
                 </Button>
             </div>
 
-            <div className="flex flex-col xl:flex-row gap-6 items-start xl:items-center bg-white p-4 rounded-[2.5rem] border border-gray-100 shadow-sm">
-                <div className="flex p-1.5 bg-gray-100/50 rounded-2xl w-full xl:w-auto">
-                    {tabs.map((tab) => (
+            {/* Filters & Search */}
+            <div className="bg-white p-3 sm:p-4 rounded-2xl border border-gray-200/80 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)] flex flex-col lg:flex-row gap-3 lg:items-center">
+                <div className="flex gap-1.5 overflow-x-auto pb-1 lg:pb-0">
+                    {TABS.map((tab) => (
                         <button
                             key={tab}
                             onClick={() => {
                                 setSelectedTab(tab);
                                 setCurrentPage(1);
                             }}
-                            className={`flex-1 xl:flex-none px-6 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all relative ${selectedTab === tab ? "text-gray-900" : "text-gray-400 hover:text-gray-600"}`}
+                            className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors ${
+                                selectedTab === tab
+                                    ? "bg-gray-900 text-white"
+                                    : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                            }`}
                         >
-                            {selectedTab === tab && <motion.div layoutId="activeTabInter" className="absolute inset-0 bg-white rounded-xl shadow-sm border border-gray-100" />}
-                            <span className="relative z-10">{tab}</span>
+                            {tab}
                         </button>
                     ))}
                 </div>
-                <div className="relative flex-1 w-full">
-                    <Search className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400 h-5 w-5" />
+                <div className="relative flex-1">
+                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 h-4 w-4" />
                     <Input
-                        placeholder="Rechercher un client, une plaque ou un dossier..."
-                        className="pl-14 h-14 bg-gray-50/50 border-transparent rounded-2xl focus:bg-white focus:ring-primary/5 focus:border-gray-200 transition-all w-full font-medium"
+                        placeholder="Rechercher un client, une plaque, un type ou un N° dossier..."
+                        className="pl-10 h-11 bg-gray-50/70 border-gray-200/60 rounded-xl focus:bg-white transition-all"
                         value={searchTerm}
                         onChange={(e) => {
                             setSearchTerm(e.target.value);
@@ -92,108 +119,143 @@ export function InterventionList({ initialInterventions }: { initialIntervention
                 </div>
             </div>
 
-            <div className="space-y-4">
-                <AnimatePresence mode="popLayout">
-                    {paginatedInterventions.length > 0 ? (
-                        paginatedInterventions.map((int, index) => (
-                            <motion.div
-                                key={int.id}
-                                initial={{ opacity: 0, y: 20 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                exit={{ opacity: 0, scale: 0.95 }}
-                                transition={{ duration: 0.3, delay: index * 0.05 }}
-                                className="bg-white rounded-[2.5rem] border border-gray-100 shadow-sm hover:shadow-2xl hover:border-primary/20 transition-all p-8 group relative overflow-hidden"
-                            >
-                                <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full blur-3xl -mr-16 -mt-16 group-hover:bg-primary/10 transition-colors" />
+            {/* Cards */}
+            <div className="space-y-3">
+                {paginatedInterventions.length === 0 ? (
+                    <div className="bg-white rounded-2xl border border-dashed border-gray-200 py-16 px-4 text-center">
+                        <div className="h-12 w-12 bg-gray-100 rounded-2xl flex items-center justify-center mx-auto mb-3 text-gray-400">
+                            <ClipboardList className="h-6 w-6" />
+                        </div>
+                        <h3 className="text-sm font-semibold text-gray-900">Aucun dossier trouvé</h3>
+                        <p className="text-xs text-gray-500 mt-1">
+                            Ajustez vos filtres ou créez une nouvelle fiche d&apos;intervention.
+                        </p>
+                    </div>
+                ) : (
+                    paginatedInterventions.map((int) => {
+                        const code = int.customId || `RV-${int.id.slice(0, 4).toUpperCase()}`;
+                        const statusMeta = STATUS_STYLE[int.status] || {
+                            badge: "bg-gray-50 text-gray-700 border-gray-200",
+                            dot: "bg-gray-400",
+                        };
 
-                                <div className="flex flex-col xl:flex-row xl:items-center gap-10 relative z-10">
-                                    <div className="xl:w-44 shrink-0 xl:border-r xl:border-gray-100 xl:pr-8">
-                                        <div className="text-[10px] font-black tracking-widest text-gray-400 uppercase mb-2">ID Dossier</div>
-                                        <div className="text-xl font-black text-gray-900 mb-4 tracking-tighter uppercase italic">{int.customId || "RV-" + int.id.slice(0, 4).toUpperCase()}</div>
-                                        <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-black border uppercase tracking-widest ${getStatusStyle(int.status)}`}>
-                                            <div className={`h-1.5 w-1.5 rounded-full ${int.status === 'Terminé' ? 'bg-emerald-500' : int.status === 'En cours' ? 'bg-blue-500' : 'bg-amber-500'}`} />
+                        return (
+                            <div
+                                key={int.id}
+                                className="bg-white rounded-2xl border border-gray-200/80 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)] hover:border-gray-300 transition-all p-4 sm:p-5"
+                            >
+                                <div className="flex flex-col lg:flex-row lg:items-center gap-4 lg:gap-6">
+                                    {/* ID & Status */}
+                                    <div className="flex items-center justify-between lg:flex-col lg:items-start lg:w-40 shrink-0 lg:border-r lg:border-gray-100 lg:pr-5 gap-2">
+                                        <div>
+                                            <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider">
+                                                Dossier
+                                            </span>
+                                            <div className="text-base font-bold text-gray-900">{code}</div>
+                                        </div>
+                                        <span
+                                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border ${statusMeta.badge}`}
+                                        >
+                                            <span className={`h-1.5 w-1.5 rounded-full ${statusMeta.dot}`} />
                                             {int.status}
                                         </span>
                                     </div>
 
-                                    <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-10">
-                                        <div className="flex items-center gap-5">
-                                            <div className="h-16 w-16 rounded-2xl bg-primary/5 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
-                                                <User className="h-8 w-8" />
+                                    {/* Client & Vehicle */}
+                                    <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                        <div className="flex items-center gap-3 min-w-0">
+                                            <div className="h-10 w-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                                                <User className="h-5 w-5" />
                                             </div>
-                                            <div>
-                                                <div className="text-[10px] font-black tracking-widest text-gray-400 uppercase mb-1">Propriétaire</div>
-                                                <div className="font-black text-gray-900 text-lg">{int.client.name}</div>
-                                                <div className="text-xs text-gray-500 font-medium">{int.client.phone}</div>
-                                            </div>
-                                        </div>
-                                        <div className="flex items-center gap-5">
-                                            <div className="h-16 w-16 rounded-2xl bg-gray-900 flex items-center justify-center text-white scale-95 group-hover:scale-100 transition-transform">
-                                                <Car className="h-8 w-8" />
-                                            </div>
-                                            <div>
-                                                <div className="text-[10px] font-black tracking-widest text-gray-400 uppercase mb-1">Véhicule</div>
-                                                <div className="font-black text-gray-900 text-lg uppercase italic">{int.vehicle.brand} {int.vehicle.model}</div>
-                                                <div className="inline-block bg-primary text-white text-[10px] font-black px-2 py-0.5 rounded-md mt-1 tracking-widest">
-                                                    {int.vehicle.plate}
+                                            <div className="min-w-0">
+                                                <div className="text-[11px] font-medium text-gray-400">Client</div>
+                                                <div className="text-sm font-bold text-gray-900 truncate">
+                                                    {int.client?.name}
                                                 </div>
+                                                <div className="text-xs text-gray-500">{int.client?.phone}</div>
+                                            </div>
+                                        </div>
+
+                                        <div className="flex items-center gap-3 min-w-0">
+                                            <div className="h-10 w-10 rounded-xl bg-gray-900 text-white flex items-center justify-center shrink-0">
+                                                <Car className="h-5 w-5" />
+                                            </div>
+                                            <div className="min-w-0">
+                                                <div className="text-[11px] font-medium text-gray-400">Véhicule</div>
+                                                <div className="text-sm font-bold text-gray-900 truncate">
+                                                    {int.vehicle?.brand} {int.vehicle?.model}
+                                                </div>
+                                                <span className="inline-block bg-gray-100 text-gray-700 text-[11px] font-bold px-2 py-0.5 rounded mt-0.5">
+                                                    {int.vehicle?.plate}
+                                                </span>
                                             </div>
                                         </div>
                                     </div>
 
-                                    <div className="xl:w-56 shrink-0 border-l border-gray-100 pl-8 hidden lg:block">
-                                        <div className="text-[10px] font-black tracking-widest text-gray-400 uppercase mb-1">Nature Travaux</div>
-                                        <div className="font-bold text-gray-900 mb-2">{int.type}</div>
-                                        <div className="flex items-center gap-2 text-[11px] font-bold text-gray-400">
-                                            <Calendar className="h-4 w-4 text-primary" /> {new Date(int.dateIn).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}
+                                    {/* Type & Date */}
+                                    <div className="lg:w-48 shrink-0 lg:border-l lg:border-gray-100 lg:pl-5 flex items-center justify-between lg:block">
+                                        <div>
+                                            <div className="text-[11px] font-medium text-gray-400">Prestation</div>
+                                            <div className="text-sm font-semibold text-gray-900 line-clamp-1">
+                                                {int.type}
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center gap-1.5 text-xs text-gray-500 lg:mt-1">
+                                            <Calendar className="h-3.5 w-3.5 text-gray-400" />
+                                            {new Date(int.dateIn).toLocaleDateString("fr-FR", {
+                                                day: "numeric",
+                                                month: "short",
+                                            })}
                                         </div>
                                     </div>
 
-                                    <div className="flex gap-2">
-                                        <Button variant="ghost" className="h-12 w-12 rounded-2xl hover:bg-primary/5 hover:text-primary transition-all"><Edit className="h-5 w-5" /></Button>
-                                        <Button variant="ghost" className="h-12 w-12 rounded-2xl hover:bg-rose-50 hover:text-rose-600 transition-all"><Trash2 className="h-5 w-5" /></Button>
+                                    {/* Actions */}
+                                    <div className="flex items-center justify-end gap-2 pt-2 lg:pt-0 border-t lg:border-t-0 border-gray-100 shrink-0">
+                                        <Button
+                                            variant="ghost"
+                                            size="icon"
+                                            disabled={deletingId === int.id}
+                                            onClick={() => handleDelete(int.id, code)}
+                                            title="Supprimer le dossier"
+                                            className="h-9 w-9 rounded-xl text-gray-400 hover:text-rose-600 hover:bg-rose-50"
+                                        >
+                                            <Trash className="h-4 w-4" />
+                                        </Button>
                                         <Button
                                             onClick={() => router.push(`/admin/intervention/${int.id}`)}
-                                            className="h-12 px-6 rounded-2xl bg-gray-900 hover:bg-black text-white font-black text-xs uppercase tracking-widest ml-2 transition-all hover:translate-x-1"
+                                            className="h-9 px-4 rounded-xl bg-gray-900 hover:bg-black text-white font-semibold text-xs gap-1.5"
                                         >
-                                            PILOTER <ArrowRight className="ml-2 h-4 w-4" />
+                                            Piloter <ArrowRight className="h-3.5 w-3.5" />
                                         </Button>
                                     </div>
                                 </div>
-                            </motion.div>
-                        ))
-                    ) : (
-                        <motion.div
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            className="bg-white rounded-[3rem] border border-dashed border-gray-200 p-20 text-center"
-                        >
-                            <div className="h-24 w-24 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-6 text-gray-300">
-                                <Search className="h-10 w-10" />
                             </div>
-                            <h3 className="text-xl font-bold text-gray-900 mb-2">Aucun dossier trouvé</h3>
-                            <p className="text-gray-500 max-w-xs mx-auto">Ajustez vos filtres ou lancez une nouvelle recherche pour trouver l'intervention souhaitée.</p>
-                        </motion.div>
-                    )}
-                </AnimatePresence>
+                        );
+                    })
+                )}
             </div>
 
             {totalPages > 1 && (
-                <div className="flex items-center justify-center gap-4 py-10">
+                <div className="flex items-center justify-between gap-2 pt-2">
                     <Button
                         disabled={currentPage === 1}
-                        onClick={() => setCurrentPage(prev => prev - 1)}
+                        onClick={() => setCurrentPage((prev) => prev - 1)}
                         variant="outline"
-                        className="h-12 rounded-xl border-gray-100 font-bold uppercase text-[10px] tracking-widest px-6"
+                        size="sm"
+                        className="h-9 rounded-xl gap-1 text-xs font-semibold"
                     >
-                        Précédent
+                        <ArrowLeft className="h-3.5 w-3.5" /> Précédent
                     </Button>
-                    <div className="flex items-center gap-2">
-                        {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
+                    <div className="flex items-center gap-1">
+                        {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
                             <button
                                 key={page}
                                 onClick={() => setCurrentPage(page)}
-                                className={`h-10 w-10 rounded-xl text-xs font-black transition-all ${currentPage === page ? 'bg-primary text-white shadow-lg shadow-primary/20 border-primary' : 'bg-white text-gray-400 border border-gray-100 hover:border-gray-200'}`}
+                                className={`h-8 w-8 rounded-lg text-xs font-semibold transition-colors ${
+                                    currentPage === page
+                                        ? "bg-gray-900 text-white"
+                                        : "bg-white text-gray-600 border border-gray-200 hover:bg-gray-50"
+                                }`}
                             >
                                 {page}
                             </button>
@@ -201,11 +263,12 @@ export function InterventionList({ initialInterventions }: { initialIntervention
                     </div>
                     <Button
                         disabled={currentPage === totalPages}
-                        onClick={() => setCurrentPage(prev => prev + 1)}
+                        onClick={() => setCurrentPage((prev) => prev + 1)}
                         variant="outline"
-                        className="h-12 rounded-xl border-gray-100 font-bold uppercase text-[10px] tracking-widest px-6"
+                        size="sm"
+                        className="h-9 rounded-xl gap-1 text-xs font-semibold"
                     >
-                        Suivant
+                        Suivant <ArrowRight className="h-3.5 w-3.5" />
                     </Button>
                 </div>
             )}

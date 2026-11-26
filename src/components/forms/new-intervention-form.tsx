@@ -1,190 +1,309 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { FieldError } from "@/components/ui/field-error";
+import { PaymentMethodSelector } from "@/components/ui/payment-method-selector";
+import { FieldErrors, errorInputClass, isValidPhone } from "@/lib/form-validation";
 import {
-    ArrowLeft, ArrowRight, Save, Car, Wrench,
-    Calendar, FileText, Users, Search, Plus,
-    CheckCircle2, Fuel, ShieldCheck, Sparkles,
-    Wallet, CreditCard, Banknote, Package, Trash2
-} from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+    ArrowLeft,
+    ArrowRight,
+    Car,
+    Settings2,
+    FileText,
+    Users,
+    Search,
+    Plus,
+    Minus,
+    CheckCircle,
+    ShieldCheck,
+    Banknote,
+    Box,
+    Trash,
+    Loader,
+} from "reicon-react";
 import { createIntervention } from "@/app/actions/interventions";
 import { createClient } from "@/app/actions/clients";
 import { createVehicleQuick } from "@/app/actions/vehicles";
 import { cn } from "@/lib/utils";
+
+const PAYMENT_METHODS = [
+    { id: "Espèces", label: "Espèces" },
+    { id: "Wave", label: "Wave" },
+    { id: "Orange Money", label: "Orange Money" },
+    { id: "CB", label: "Carte Bancaire" },
+    { id: "Virement", label: "Virement" },
+    { id: "Chèque", label: "Chèque" },
+];
+
+const getDefaultDateTimeLocal = () => {
+    const now = new Date();
+    const offset = now.getTimezoneOffset() * 60000;
+    return new Date(now.getTime() - offset).toISOString().slice(0, 16);
+};
 
 export function NewInterventionForm({
     clients: initialClients,
     vehicles: initialVehicles,
     services: initialServices,
     products: initialProducts,
-    preSelectedClientId
+    preSelectedClientId,
 }: {
-    clients: any[],
-    vehicles: any[],
-    services: any[],
-    products: any[],
-    preSelectedClientId?: string
+    clients: any[];
+    vehicles: any[];
+    services: any[];
+    products: any[];
+    preSelectedClientId?: string;
 }) {
     const router = useRouter();
-    const [step, setStep] = useState(1);
+    const [step, setStep] = useState(preSelectedClientId ? 2 : 1);
     const [isLoading, setIsLoading] = useState(false);
     const [clients, setClients] = useState(initialClients);
     const [vehicles, setVehicles] = useState(initialVehicles);
-    const [services, setServices] = useState(initialServices);
-    const [products, setProducts] = useState(initialProducts);
+    const services = initialServices;
+    const products = initialProducts;
 
     // Form Data
     const [formData, setFormData] = useState({
         clientId: preSelectedClientId || "",
         vehicleId: "",
         selectedServices: [] as string[],
-        addedProducts: [] as { id: string, name: string, price: number, quantity: number }[],
+        addedProducts: [] as { id: string; name: string; price: number; quantity: number }[],
         symptoms: "",
-        dateIn: new Date().toISOString().split('T')[0],
+        dateIn: getDefaultDateTimeLocal(),
         condition: "Bon état",
         cleanliness: "Propre",
         fuelLevel: "50%",
-        cost: 0,
         paymentMethod: "Espèces",
-        paymentStatus: "À la livraison"
+        paymentStatus: "À la livraison",
     });
+
+    // Validation Errors
+    const [clientErrors, setClientErrors] = useState<FieldErrors<"name" | "phone">>({});
+    const [vehicleErrors, setVehicleErrors] = useState<FieldErrors<"brand" | "model" | "plate">>({});
+    const [step3Errors, setStep3Errors] = useState<FieldErrors<"services" | "symptoms">>({});
 
     // Quick Creation States
     const [showNewClientForm, setShowNewClientForm] = useState(false);
     const [newClient, setNewClient] = useState({ name: "", phone: "", address: "" });
     const [showNewVehicleForm, setShowNewVehicleForm] = useState(false);
-    const [newVehicle, setNewVehicle] = useState({ brand: "", model: "", plate: "", color: "Blanche", year: new Date().getFullYear(), type: "Berline", mileage: 0 });
+    const [newVehicle, setNewVehicle] = useState({
+        brand: "",
+        model: "",
+        plate: "",
+        color: "Blanche",
+        year: new Date().getFullYear(),
+        type: "Berline",
+        mileage: 0,
+    });
 
-    // Search States
+    // Search & Filter States
     const [clientSearch, setClientSearch] = useState("");
     const [vehicleSearch, setVehicleSearch] = useState("");
+    const [serviceSearch, setServiceSearch] = useState("");
+    const [serviceCategory, setServiceCategory] = useState("ALL");
     const [productSearch, setProductSearch] = useState("");
 
+    const serviceCategories = useMemo(() => {
+        const cats = Array.from(new Set(services.map((s) => s.category).filter(Boolean)));
+        return ["ALL", ...cats];
+    }, [services]);
+
+    const filteredServices = useMemo(() => {
+        const q = serviceSearch.toLowerCase().trim();
+        return services.filter((s) => {
+            const matchesCat = serviceCategory === "ALL" || s.category === serviceCategory;
+            const matchesQ = !q || s.name.toLowerCase().includes(q) || (s.category || "").toLowerCase().includes(q);
+            return matchesCat && matchesQ;
+        });
+    }, [services, serviceSearch, serviceCategory]);
+
     const filteredProducts = useMemo(() => {
-        if (!productSearch) return products;
-        return products.filter(p => p.name.toLowerCase().includes(productSearch.toLowerCase()));
+        const q = productSearch.toLowerCase().trim();
+        if (!q) return products;
+        return products.filter(
+            (p) => p.name.toLowerCase().includes(q) || (p.category || "").toLowerCase().includes(q)
+        );
     }, [products, productSearch]);
 
     const filteredClients = useMemo(() => {
-        if (!clientSearch) return clients.slice(0, 5);
-        return clients.filter(c =>
-            c.name.toLowerCase().includes(clientSearch.toLowerCase()) ||
-            c.phone.includes(clientSearch)
-        ).slice(0, 5);
+        const q = clientSearch.toLowerCase().trim();
+        if (!q) return clients;
+        return clients.filter(
+            (c) =>
+                c.name.toLowerCase().includes(q) ||
+                (c.phone || "").toLowerCase().includes(q) ||
+                (c.email || "").toLowerCase().includes(q)
+        );
     }, [clients, clientSearch]);
 
     const clientVehicles = useMemo(() => {
-        const ownersVehicles = vehicles.filter(v => v.ownerId === formData.clientId);
-        if (!vehicleSearch) return ownersVehicles;
-        return ownersVehicles.filter(v =>
-            v.brand.toLowerCase().includes(vehicleSearch.toLowerCase()) ||
-            v.plate.toLowerCase().includes(vehicleSearch.toLowerCase())
+        const ownersVehicles = vehicles.filter((v) => v.ownerId === formData.clientId);
+        const q = vehicleSearch.toLowerCase().trim();
+        if (!q) return ownersVehicles;
+        return ownersVehicles.filter(
+            (v) =>
+                v.brand.toLowerCase().includes(q) ||
+                v.model.toLowerCase().includes(q) ||
+                v.plate.toLowerCase().includes(q)
         );
     }, [vehicles, formData.clientId, vehicleSearch]);
 
-    const selectedClient = useMemo(() => clients.find(c => c.id === formData.clientId), [clients, formData.clientId]);
-    const selectedVehicle = useMemo(() => vehicles.find(v => v.id === formData.vehicleId), [vehicles, formData.vehicleId]);
+    const selectedClient = useMemo(
+        () => clients.find((c) => c.id === formData.clientId),
+        [clients, formData.clientId]
+    );
+    const selectedVehicle = useMemo(
+        () => vehicles.find((v) => v.id === formData.vehicleId),
+        [vehicles, formData.vehicleId]
+    );
 
-    const selectedServicesData = useMemo(() =>
-        services.filter(s => formData.selectedServices.includes(s.name)),
+    const selectedServicesData = useMemo(
+        () => services.filter((s) => formData.selectedServices.includes(s.name)),
         [services, formData.selectedServices]
     );
 
     const totalCost = useMemo(() => {
-        const servicesTotal = selectedServicesData.reduce((acc, s) => acc + s.price, 0);
-        const productsTotal = formData.addedProducts.reduce((acc, p) => acc + (p.price * p.quantity), 0);
+        const servicesTotal = selectedServicesData.reduce((acc, s) => acc + (Number(s.price) || 0), 0);
+        const productsTotal = formData.addedProducts.reduce(
+            (acc, p) => acc + (Number(p.price) || 0) * p.quantity,
+            0
+        );
         return servicesTotal + productsTotal;
     }, [selectedServicesData, formData.addedProducts]);
 
-    const handleNext = () => setStep(s => s + 1);
-    const handleBack = () => setStep(s => s - 1);
-
-    const toggleService = (serviceName: string, price: number) => {
-        setFormData(prev => {
+    const toggleService = (serviceName: string) => {
+        setStep3Errors((prev) => ({ ...prev, services: undefined }));
+        setFormData((prev) => {
             const isSelected = prev.selectedServices.includes(serviceName);
-            if (isSelected) {
-                return { ...prev, selectedServices: prev.selectedServices.filter(s => s !== serviceName) };
-            } else {
-                return { ...prev, selectedServices: [...prev.selectedServices, serviceName] };
-            }
+            return {
+                ...prev,
+                selectedServices: isSelected
+                    ? prev.selectedServices.filter((s) => s !== serviceName)
+                    : [...prev.selectedServices, serviceName],
+            };
         });
     };
 
     const addProduct = (product: any) => {
-        setFormData(prev => {
-            const existing = prev.addedProducts.find(p => p.id === product.id);
+        setFormData((prev) => {
+            const existing = prev.addedProducts.find((p) => p.id === product.id);
             if (existing) {
+                if (existing.quantity >= product.stock) return prev;
                 return {
                     ...prev,
-                    addedProducts: prev.addedProducts.map(p =>
+                    addedProducts: prev.addedProducts.map((p) =>
                         p.id === product.id ? { ...p, quantity: p.quantity + 1 } : p
-                    )
+                    ),
                 };
             }
             return {
                 ...prev,
-                addedProducts: [...prev.addedProducts, { id: product.id, name: product.name, price: product.price, quantity: 1 }]
+                addedProducts: [
+                    ...prev.addedProducts,
+                    { id: product.id, name: product.name, price: product.price, quantity: 1 },
+                ],
             };
         });
     };
 
     const removeProduct = (id: string) => {
-        setFormData(prev => ({
+        setFormData((prev) => ({
             ...prev,
-            addedProducts: prev.addedProducts.filter(p => p.id !== id)
+            addedProducts: prev.addedProducts.filter((p) => p.id !== id),
         }));
     };
 
     const updateProductQty = (id: string, delta: number) => {
-        setFormData(prev => ({
+        const stockLimit = products.find((pr) => pr.id === id)?.stock ?? 999;
+        setFormData((prev) => ({
             ...prev,
-            addedProducts: prev.addedProducts.map(p =>
-                p.id === id ? { ...p, quantity: Math.max(1, p.quantity + delta) } : p
-            )
+            addedProducts: prev.addedProducts.map((p) =>
+                p.id === id
+                    ? { ...p, quantity: Math.min(stockLimit, Math.max(1, p.quantity + delta)) }
+                    : p
+            ),
         }));
     };
 
     const handleQuickClientCreate = async () => {
+        const next: FieldErrors<"name" | "phone"> = {};
+        if (!newClient.name.trim()) next.name = "Le nom complet est requis.";
+        if (!newClient.phone.trim()) next.phone = "Le numéro de téléphone est requis.";
+        else if (!isValidPhone(newClient.phone)) next.phone = "Numéro de téléphone invalide.";
+        setClientErrors(next);
+        if (Object.keys(next).length > 0) return;
+
         setIsLoading(true);
         const result = await createClient({ ...newClient, city: "Dakar", email: "" });
-        if (result.success) {
+        if (result.success && result.data) {
             setClients([result.data, ...clients]);
-            setFormData({ ...formData, clientId: result.data.id });
+            setFormData({ ...formData, clientId: result.data.id, vehicleId: "" });
+            setNewClient({ name: "", phone: "", address: "" });
             setShowNewClientForm(false);
         } else {
-            alert(result.error);
+            alert(result.error || "Erreur lors de la création du client");
         }
         setIsLoading(false);
     };
 
     const handleQuickVehicleCreate = async () => {
+        const next: FieldErrors<"brand" | "model" | "plate"> = {};
+        if (!newVehicle.brand.trim()) next.brand = "La marque est requise.";
+        if (!newVehicle.model.trim()) next.model = "Le modèle est requis.";
+        if (!newVehicle.plate.trim()) next.plate = "L'immatriculation est requise.";
+        setVehicleErrors(next);
+        if (Object.keys(next).length > 0) return;
+
         setIsLoading(true);
         const result = await createVehicleQuick({ ...newVehicle, ownerId: formData.clientId });
-        if (result.success) {
+        if (result.success && result.data) {
             setVehicles([result.data, ...vehicles]);
             setFormData({ ...formData, vehicleId: result.data.id });
+            setNewVehicle({
+                brand: "",
+                model: "",
+                plate: "",
+                color: "Blanche",
+                year: new Date().getFullYear(),
+                type: "Berline",
+                mileage: 0,
+            });
             setShowNewVehicleForm(false);
         } else {
-            alert(result.error);
+            alert(result.error || "Erreur lors de l'ajout du véhicule");
         }
         setIsLoading(false);
+    };
+
+    const handleValidateStep3 = () => {
+        const next: FieldErrors<"services" | "symptoms"> = {};
+        if (formData.selectedServices.length === 0) {
+            next.services = "Sélectionnez au moins un service.";
+        }
+        if (!formData.symptoms.trim()) {
+            next.symptoms = "Décrivez les symptômes ou la demande client.";
+        }
+        setStep3Errors(next);
+        if (Object.keys(next).length > 0) return;
+        setStep(4);
     };
 
     const handleSubmit = async () => {
         setIsLoading(true);
         const result = await createIntervention({
             ...formData,
-            cost: totalCost
+            cost: totalCost,
         });
         if (result.success) {
             const path = window.location.pathname;
-            router.push(path.includes("/admin") ? "/admin/intervention" : "/reception");
+            if (path.includes("/admin")) router.push("/admin/intervention");
+            else if (path.includes("/secretaire")) router.push("/secretaire/intervention");
+            else router.push("/reception/intervention");
         } else {
-            alert(result.error);
+            alert(result.error || "Erreur lors de la création de l'intervention");
             setIsLoading(false);
         }
     };
@@ -192,727 +311,1002 @@ export function NewInterventionForm({
     const steps = [
         { id: 1, label: "Client", icon: Users },
         { id: 2, label: "Véhicule", icon: Car },
-        { id: 3, label: "Services", icon: Wrench },
-        { id: 4, label: "Paiement", icon: Wallet },
+        { id: 3, label: "Services", icon: Settings2 },
+        { id: 4, label: "Paiement", icon: Banknote },
     ];
 
     return (
-        <div className="w-full space-y-8 pb-20">
-            {/* Header Area */}
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 lg:gap-6 mb-8 lg:mb-12">
-                <div className="flex items-center gap-4 lg:gap-6">
+        <div className="space-y-6 pb-16">
+            {/* Header & Stepper */}
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
                     <Button
+                        type="button"
                         variant="outline"
-                        onClick={() => step > 1 ? handleBack() : router.back()}
-                        className="h-10 w-10 lg:h-12 lg:w-12 rounded-2xl border-gray-100 hover:bg-gray-50 text-gray-400 group transition-all"
+                        size="icon"
+                        onClick={() => (step > 1 ? setStep(step - 1) : router.back())}
+                        className="h-10 w-10 rounded-xl border-gray-200 bg-white shrink-0"
                     >
-                        <ArrowLeft className="h-5 w-5 group-hover:-translate-x-1 transition-transform" />
+                        <ArrowLeft className="h-4 w-4" />
                     </Button>
                     <div>
-                        <div className="flex items-center gap-2 mb-1">
-                            <span className="h-1.5 w-6 bg-red-600 rounded-full" />
-                            <span className="text-[9px] lg:text-[10px] font-black uppercase tracking-widest text-red-600/50">Atelier Expertise</span>
-                        </div>
-                        <h1 className="text-3xl lg:text-4xl font-light text-gray-900 tracking-tight">
-                            Nouvelle <span className="font-black italic text-gray-900">Intervention</span>
+                        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">
+                            Nouvelle Intervention
                         </h1>
+                        <p className="text-sm text-gray-500">
+                            Étape {step}/4 —{" "}
+                            {step === 1
+                                ? "Sélection ou création du client"
+                                : step === 2
+                                  ? "Véhicule & audit de réception"
+                                  : step === 3
+                                    ? "Prestations, pièces et symptômes"
+                                    : "Récapitulatif & règlement"}
+                        </p>
                     </div>
                 </div>
 
-                {/* Refined Stepper */}
-                <div className="flex items-center gap-2 lg:gap-3 bg-white/50 backdrop-blur-xl p-1.5 rounded-[2rem] border border-gray-100/50 shadow-sm self-start mt-4 md:mt-0 overflow-x-auto no-scrollbar max-w-full">
-                    {steps.map((s, i) => (
-                        <div key={s.id} className="flex items-center shrink-0">
-                            <div className={cn(
-                                "h-10 lg:h-12 px-4 lg:px-6 rounded-2xl flex items-center justify-center gap-2 lg:gap-3 transition-all duration-500",
-                                step === s.id ? "bg-gray-900 text-white shadow-xl shadow-gray-200" :
-                                    step > s.id ? "bg-red-50 text-red-600" : "bg-transparent text-gray-300"
-                            )}>
-                                <s.icon className={cn("h-3.5 w-3.5 lg:h-4 lg:w-4", step === s.id ? "animate-pulse" : "")} />
-                                <span className={cn("text-[9px] lg:text-[10px] font-black uppercase tracking-widest whitespace-nowrap",
-                                    step === s.id ? "block" : "hidden lg:block")}>
-                                    {s.label}
-                                </span>
-                                {step > s.id && <CheckCircle2 className="h-3 w-3" />}
-                            </div>
-                            {i < steps.length - 1 && <div className="w-3 lg:w-4 h-[1px] bg-gray-100 mx-1" />}
-                        </div>
-                    ))}
+                {/* Stepper */}
+                <div className="flex items-center gap-1.5 bg-white p-1.5 rounded-2xl border border-gray-200/80 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)] overflow-x-auto self-start lg:self-auto max-w-full">
+                    {steps.map((s) => {
+                        const isCurrent = step === s.id;
+                        const isDone = step > s.id;
+                        return (
+                            <button
+                                key={s.id}
+                                type="button"
+                                disabled={!isDone}
+                                onClick={() => isDone && setStep(s.id)}
+                                className={cn(
+                                    "h-9 px-3.5 rounded-xl flex items-center gap-2 text-xs font-semibold transition-all whitespace-nowrap",
+                                    isCurrent
+                                        ? "bg-gray-900 text-white shadow-xs"
+                                        : isDone
+                                          ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100 cursor-pointer"
+                                          : "text-gray-400 cursor-default"
+                                )}
+                            >
+                                <s.icon className="h-3.5 w-3.5" />
+                                <span>{s.label}</span>
+                                {isDone && <CheckCircle className="h-3.5 w-3.5" />}
+                            </button>
+                        );
+                    })}
                 </div>
             </div>
 
-            <AnimatePresence mode="wait">
-                {/* STEP 1: CLIENT */}
-                {step === 1 && (
-                    <motion.div
-                        key="step1"
-                        initial={{ opacity: 0, scale: 0.98 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0, scale: 1.02 }}
-                        className="grid lg:grid-cols-3 xl:grid-cols-4 gap-6 lg:gap-8"
-                    >
-                        {/* Info Panel */}
-                        <div className="lg:col-span-1 space-y-6">
-                            <div className="bg-white/40 backdrop-blur-md p-6 lg:p-8 rounded-[2.5rem] border border-white shadow-sm h-full">
-                                <div className="h-12 w-12 lg:h-14 lg:w-14 bg-red-600 rounded-2xl lg:rounded-3xl flex items-center justify-center text-white mb-6 shadow-2xl shadow-red-200">
-                                    <Users className="h-5 w-5 lg:h-6 lg:w-6" />
-                                </div>
-                                <h3 className="text-lg lg:text-xl font-black text-gray-900 leading-tight mb-4 uppercase italic">Identité <br />du Client</h3>
-                                <p className="text-xs lg:text-sm font-medium text-gray-400 leading-relaxed">
-                                    Sélectionnez un membre de votre base de données ou créez un nouveau profil en un clic pour démarrer l'intervention.
-                                </p>
+            {/* STEP 1: CLIENT */}
+            {step === 1 && (
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div className="bg-white rounded-2xl border border-gray-200/80 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)] p-6 flex flex-col justify-between">
+                        <div>
+                            <div className="h-11 w-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center mb-4">
+                                <Users className="h-5 w-5" />
                             </div>
+                            <h2 className="text-base font-bold text-gray-900">Identité du Client</h2>
+                            <p className="text-xs text-gray-500 mt-1.5 leading-relaxed">
+                                Sélectionnez un client existant dans le répertoire ou créez une fiche rapide en un clic pour démarrer l&apos;intervention.
+                            </p>
                         </div>
 
-                        {/* Search & Selection */}
-                        <div className="lg:col-span-2 xl:col-span-3">
-                            <div className="bg-white rounded-[3rem] border border-gray-100 shadow-2xl shadow-gray-100/50 p-6 md:p-8 lg:p-12 h-full">
-                                <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10">
-                                    <h2 className="text-sm font-black text-gray-900 tracking-tighter uppercase ml-1">Répertoire Client</h2>
-                                    {!showNewClientForm && (
-                                        <Button
-                                            onClick={() => setShowNewClientForm(true)}
-                                            variant="outline"
-                                            className="h-12 rounded-2xl border-dashed border-2 px-8 hover:border-red-600 hover:text-red-600 transition-all gap-2"
-                                        >
-                                            <Plus className="h-4 w-4" /> Ajouter un client
-                                        </Button>
-                                    )}
+                        {selectedClient && (
+                            <div className="mt-6 p-4 rounded-xl bg-emerald-50/70 border border-emerald-200">
+                                <div className="text-[11px] font-semibold text-emerald-700 uppercase tracking-wider">
+                                    Client sélectionné
                                 </div>
+                                <div className="text-sm font-bold text-gray-900 mt-0.5">{selectedClient.name}</div>
+                                <div className="text-xs text-gray-600">{selectedClient.phone}</div>
+                            </div>
+                        )}
+                    </div>
 
-                                {showNewClientForm ? (
-                                    <div className="grid md:grid-cols-2 gap-8 animate-in fade-in zoom-in-95">
-                                        <div className="space-y-3">
-                                            <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Nom Complet <span className="text-red-600 text-[12px]">*</span></p>
-                                            <Input value={newClient.name} onChange={e => setNewClient({ ...newClient, name: e.target.value })} placeholder="ex: Mohamadou Sy" className="h-16 px-6 font-bold rounded-2xl bg-gray-50/50 border-none focus:ring-2 focus:ring-red-600 transition-all shadow-inner" />
-                                        </div>
-                                        <div className="space-y-3">
-                                            <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Téléphone <span className="text-red-600 text-[12px]">*</span></p>
-                                            <Input value={newClient.phone} onChange={e => setNewClient({ ...newClient, phone: e.target.value })} placeholder="77 000 00 00" className="h-16 px-6 font-bold rounded-2xl bg-gray-50/50 border-none focus:ring-2 focus:ring-red-600 transition-all shadow-inner" />
-                                        </div>
-                                        <div className="md:col-span-2 space-y-3">
-                                            <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Adresse de résidence (Optionnel)</p>
-                                            <Input value={newClient.address} onChange={e => setNewClient({ ...newClient, address: e.target.value })} placeholder="Dakar Plateau, Immeuble..." className="h-16 px-6 font-bold rounded-2xl bg-gray-50/50 border-none focus:ring-2 focus:ring-red-600 transition-all shadow-inner" />
-                                        </div>
-                                        <div className="md:col-span-2 flex justify-end gap-4 mt-6">
-                                            <Button variant="ghost" onClick={() => setShowNewClientForm(false)} className="h-14 font-bold text-gray-400">Annuler</Button>
-                                            <Button onClick={handleQuickClientCreate} disabled={isLoading} className="h-14 px-12 bg-red-600 hover:bg-black text-white rounded-2xl font-black shadow-lg shadow-red-100 transition-all">
-                                                {isLoading ? "Synchronisation..." : "Valider & Choisir"}
-                                            </Button>
-                                        </div>
+                    <div className="lg:col-span-2 bg-white rounded-2xl border border-gray-200/80 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)] p-5 sm:p-6 space-y-5">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <h3 className="text-base font-bold text-gray-900">
+                                Répertoire Client ({filteredClients.length})
+                            </h3>
+                            {!showNewClientForm && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => setShowNewClientForm(true)}
+                                    className="h-10 rounded-xl border-dashed border-gray-300 hover:border-primary hover:text-primary text-xs font-semibold gap-2"
+                                >
+                                    <Plus className="h-4 w-4" /> Nouveau client
+                                </Button>
+                            )}
+                        </div>
+
+                        {showNewClientForm ? (
+                            <div className="p-4 sm:p-5 bg-gray-50/70 rounded-2xl border border-gray-200/80 space-y-4">
+                                <h4 className="text-sm font-bold text-gray-900">Création rapide de client</h4>
+                                <div className="grid sm:grid-cols-2 gap-4">
+                                    <div className="space-y-1.5">
+                                        <label className="text-xs font-semibold text-gray-600">Nom complet *</label>
+                                        <Input
+                                            value={newClient.name}
+                                            onChange={(e) => {
+                                                setNewClient({ ...newClient, name: e.target.value });
+                                                if (clientErrors.name) setClientErrors({ ...clientErrors, name: undefined });
+                                            }}
+                                            placeholder="Ex: Moussa Diop"
+                                            className={`h-11 rounded-xl bg-white border-gray-200 ${errorInputClass(clientErrors.name)}`}
+                                        />
+                                        <FieldError message={clientErrors.name} />
                                     </div>
-                                ) : (
-                                    <div className="space-y-8">
-                                        <div className="relative group">
-                                            <Search className="absolute left-6 top-1/2 -translate-y-1/2 text-gray-300 h-6 w-6 group-focus-within:text-red-600 transition-colors" />
-                                            <Input
-                                                value={clientSearch}
-                                                onChange={e => setClientSearch(e.target.value)}
-                                                placeholder="Saisir un nom ou un numéro..."
-                                                className="h-20 pl-16 rounded-[1.5rem] bg-gray-50/50 border-none font-bold text-xl placeholder:text-gray-200 focus:ring-2 focus:ring-red-600/10 transition-all"
-                                            />
-                                        </div>
-
-                                        <div className="grid gap-4 max-h-[400px] overflow-y-auto no-scrollbar pr-2">
-                                            {filteredClients.map(client => (
-                                                <button
-                                                    key={client.id}
-                                                    onClick={() => setFormData({ ...formData, clientId: client.id })}
-                                                    className={cn(
-                                                        "flex items-center justify-between p-6 rounded-[2rem] border transition-all duration-300",
-                                                        formData.clientId === client.id
-                                                            ? "border-red-600 bg-red-50/20 shadow-xl shadow-red-100/20"
-                                                            : "border-gray-50 bg-gray-50/20 hover:border-gray-200 hover:bg-white"
-                                                    )}
-                                                >
-                                                    <div className="flex items-center gap-6">
-                                                        <div className={cn(
-                                                            "h-14 w-14 rounded-2xl flex items-center justify-center font-black text-lg transition-all shadow-sm",
-                                                            formData.clientId === client.id ? "bg-red-600 text-white" : "bg-white text-gray-400 border border-gray-100"
-                                                        )}>
-                                                            {client.name[0]}
-                                                        </div>
-                                                        <div className="text-left">
-                                                            <div className="font-black text-gray-900 tracking-tight">{client.name}</div>
-                                                            <div className="text-xs font-bold text-gray-300 uppercase tracking-widest mt-0.5">{client.phone}</div>
-                                                        </div>
-                                                    </div>
-                                                    {formData.clientId === client.id && <CheckCircle2 className="h-6 w-6 text-red-600 animate-in zoom-in duration-300" />}
-                                                </button>
-                                            ))}
-                                        </div>
+                                    <div className="space-y-1.5">
+                                        <label className="text-xs font-semibold text-gray-600">Téléphone *</label>
+                                        <Input
+                                            value={newClient.phone}
+                                            onChange={(e) => {
+                                                setNewClient({ ...newClient, phone: e.target.value });
+                                                if (clientErrors.phone) setClientErrors({ ...clientErrors, phone: undefined });
+                                            }}
+                                            placeholder="77 000 00 00"
+                                            className={`h-11 rounded-xl bg-white border-gray-200 ${errorInputClass(clientErrors.phone)}`}
+                                        />
+                                        <FieldError message={clientErrors.phone} />
                                     </div>
-                                )}
-
-                                <div className="mt-12 pt-8 border-t border-gray-50 flex justify-end">
+                                    <div className="sm:col-span-2 space-y-1.5">
+                                        <label className="text-xs font-semibold text-gray-600">Adresse (optionnel)</label>
+                                        <Input
+                                            value={newClient.address}
+                                            onChange={(e) => setNewClient({ ...newClient, address: e.target.value })}
+                                            placeholder="Quartier, rue..."
+                                            className="h-11 rounded-xl bg-white border-gray-200"
+                                        />
+                                    </div>
+                                </div>
+                                <div className="flex justify-end gap-2 pt-2">
                                     <Button
-                                        disabled={!formData.clientId || showNewClientForm}
-                                        onClick={handleNext}
-                                        className="h-16 px-12 bg-gray-900 hover:bg-red-600 text-white rounded-2xl font-black gap-4 transition-all hover:scale-[1.02] shadow-xl shadow-gray-200"
+                                        type="button"
+                                        variant="ghost"
+                                        onClick={() => {
+                                            setShowNewClientForm(false);
+                                            setClientErrors({});
+                                        }}
+                                        className="h-10 rounded-xl"
                                     >
-                                        Continuer <ArrowRight className="h-5 w-5" />
+                                        Annuler
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        disabled={isLoading}
+                                        onClick={handleQuickClientCreate}
+                                        className="h-10 px-5 rounded-xl bg-primary hover:bg-primary/90 text-white font-semibold gap-2"
+                                    >
+                                        {isLoading ? <Loader className="h-4 w-4 animate-spin" /> : "Valider & Choisir"}
                                     </Button>
                                 </div>
                             </div>
-                        </div>
-                    </motion.div>
-                )}
-
-                {/* STEP 2: VEHICLE & AUDIT */}
-                {step === 2 && (
-                    <motion.div
-                        key="step2"
-                        initial={{ opacity: 0, scale: 0.98 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0, scale: 1.02 }}
-                        className="grid lg:grid-cols-3 xl:grid-cols-4 gap-6 lg:gap-8"
-                    >
-                        {/* Info Panel */}
-                        <div className="lg:col-span-1 space-y-6">
-                            <div className="bg-white/40 backdrop-blur-md p-6 lg:p-8 rounded-[2.5rem] border border-white shadow-sm h-full">
-                                <div className="h-12 w-12 lg:h-14 lg:w-14 bg-red-600 rounded-2xl lg:rounded-3xl flex items-center justify-center text-white mb-6 shadow-2xl shadow-red-200">
-                                    <Car className="h-5 w-5 lg:h-6 lg:w-6" />
-                                </div>
-                                <h3 className="text-lg lg:text-xl font-black text-gray-900 leading-tight mb-4 uppercase italic">Véhicule <br />& Audit</h3>
-                                <p className="text-xs lg:text-sm font-medium text-gray-400 leading-relaxed">
-                                    Identifiez le véhicule concerné et effectuez un audit rapide de son état à la réception pour garantir une transparence totale.
-                                </p>
-
-                                <div className="mt-8 lg:mt-12 space-y-4">
-                                    <div className="p-4 rounded-2xl bg-gray-900/5 border border-gray-900/5">
-                                        <div className="text-[9px] lg:text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Propriétaire</div>
-                                        <div className="font-black text-gray-900 tracking-tight">{selectedClient?.name}</div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Search & Audit */}
-                        <div className="lg:col-span-2 xl:col-span-3 space-y-8">
-                            <div className="bg-white rounded-[3rem] border border-gray-100 shadow-2xl shadow-gray-100/50 p-6 md:p-8 lg:p-12">
-                                <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10">
-                                    <h2 className="text-sm font-black text-gray-900 tracking-tighter uppercase ml-1">Répertoire Véhicule</h2>
-                                    {!showNewVehicleForm && (
-                                        <Button
-                                            onClick={() => setShowNewVehicleForm(true)}
-                                            variant="outline"
-                                            className="h-12 rounded-2xl border-dashed border-2 px-8 hover:border-red-600 hover:text-red-600 transition-all gap-2"
-                                        >
-                                            <Plus className="h-4 w-4" /> Ajouter un véhicule
-                                        </Button>
-                                    )}
+                        ) : (
+                            <div className="space-y-4">
+                                <div className="relative">
+                                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 h-4 w-4" />
+                                    <Input
+                                        value={clientSearch}
+                                        onChange={(e) => setClientSearch(e.target.value)}
+                                        placeholder="Rechercher par nom, téléphone ou email..."
+                                        className="pl-10 h-11 rounded-xl bg-gray-50/70 border-gray-200 focus:bg-white"
+                                    />
                                 </div>
 
-                                {showNewVehicleForm ? (
-                                    <div className="grid md:grid-cols-2 gap-8 animate-in fade-in zoom-in-95">
-                                        <div className="space-y-3">
-                                            <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Marque & Modèle <span className="text-red-600 text-[12px]">*</span></p>
-                                            <div className="flex gap-3">
-                                                <Input value={newVehicle.brand} onChange={e => setNewVehicle({ ...newVehicle, brand: e.target.value })} placeholder="Toyota" className="h-16 px-6 font-bold rounded-2xl bg-gray-50/50 border-none focus:ring-2 focus:ring-red-600 transition-all shadow-inner" />
-                                                <Input value={newVehicle.model} onChange={e => setNewVehicle({ ...newVehicle, model: e.target.value })} placeholder="Hilux" className="h-16 px-6 font-bold rounded-2xl bg-gray-50/50 border-none focus:ring-2 focus:ring-red-600 transition-all shadow-inner" />
-                                            </div>
+                                <div className="grid gap-2.5 max-h-[380px] overflow-y-auto pr-1">
+                                    {filteredClients.length === 0 ? (
+                                        <div className="py-10 text-center text-xs text-gray-400">
+                                            Aucun client trouvé pour &ldquo;{clientSearch}&rdquo;.
                                         </div>
-                                        <div className="space-y-3">
-                                            <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Immatriculation <span className="text-red-600 text-[12px]">*</span></p>
-                                            <Input value={newVehicle.plate} onChange={e => setNewVehicle({ ...newVehicle, plate: e.target.value })} placeholder="AA 123 BB" className="h-16 px-6 font-bold rounded-2xl bg-gray-50/50 border-none focus:ring-2 focus:ring-red-600 transition-all shadow-inner" />
-                                        </div>
-                                        <div className="space-y-3">
-                                            <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Kilométrage (Optionnel)</p>
-                                            <Input type="number" value={newVehicle.mileage} onChange={e => setNewVehicle({ ...newVehicle, mileage: parseInt(e.target.value) })} placeholder="125 000" className="h-16 px-6 font-bold rounded-2xl bg-gray-50/50 border-none focus:ring-2 focus:ring-red-600 transition-all shadow-inner" />
-                                        </div>
-                                        <div className="space-y-3">
-                                            <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Couleur (Optionnel)</p>
-                                            <Input value={newVehicle.color} onChange={e => setNewVehicle({ ...newVehicle, color: e.target.value })} placeholder="Blanche" className="h-16 px-6 font-bold rounded-2xl bg-gray-50/50 border-none focus:ring-2 focus:ring-red-600 transition-all shadow-inner" />
-                                        </div>
-                                        <div className="md:col-span-2 flex justify-end gap-4 mt-6">
-                                            <Button variant="ghost" onClick={() => setShowNewVehicleForm(false)} className="h-14 font-bold text-gray-400">Annuler</Button>
-                                            <Button onClick={handleQuickVehicleCreate} disabled={isLoading} className="h-14 px-12 bg-red-600 hover:bg-black text-white rounded-2xl font-black shadow-lg shadow-red-100 transition-all">
-                                                {isLoading ? "Synchronisation..." : "Valider le véhicule"}
-                                            </Button>
-                                        </div>
-                                    </div>
-                                ) : (
-                                    <div className="space-y-8">
-                                        <div className="relative group">
-                                            <Search className="absolute left-6 top-1/2 -translate-y-1/2 text-gray-300 h-6 w-6 group-focus-within:text-red-600 transition-colors" />
-                                            <Input
-                                                value={vehicleSearch}
-                                                onChange={e => setVehicleSearch(e.target.value)}
-                                                placeholder="Rechercher une plaque ou un modèle..."
-                                                className="h-20 pl-16 rounded-[1.5rem] bg-gray-50/50 border-none font-bold text-xl placeholder:text-gray-200 focus:ring-2 focus:ring-red-600/10 transition-all"
-                                            />
-                                        </div>
-
-                                        <div className="grid md:grid-cols-2 gap-4">
-                                            {clientVehicles.map(v => (
+                                    ) : (
+                                        filteredClients.map((client) => {
+                                            const isSelected = formData.clientId === client.id;
+                                            const vCount = vehicles.filter((v) => v.ownerId === client.id).length;
+                                            return (
                                                 <button
-                                                    key={v.id}
-                                                    onClick={() => setFormData({ ...formData, vehicleId: v.id })}
+                                                    key={client.id}
+                                                    type="button"
+                                                    onClick={() =>
+                                                        setFormData({
+                                                            ...formData,
+                                                            clientId: client.id,
+                                                            vehicleId: "",
+                                                        })
+                                                    }
                                                     className={cn(
-                                                        "flex items-center gap-6 p-6 rounded-[2rem] border transition-all duration-300",
-                                                        formData.vehicleId === v.id
-                                                            ? "border-red-600 bg-red-50/20 shadow-xl shadow-red-100/20"
-                                                            : "border-gray-50 bg-gray-50/20 hover:border-gray-200 hover:bg-white"
+                                                        "w-full flex items-center justify-between p-4 rounded-xl border transition-all text-left cursor-pointer",
+                                                        isSelected
+                                                            ? "border-primary bg-primary/5 ring-1 ring-primary"
+                                                            : "border-gray-200/80 bg-gray-50/40 hover:bg-white hover:border-gray-300"
                                                     )}
                                                 >
-                                                    <div className={cn(
-                                                        "h-16 w-16 rounded-[1.25rem] flex flex-col items-center justify-center transition-all shadow-sm",
-                                                        formData.vehicleId === v.id ? "bg-red-600 text-white" : "bg-white text-gray-400 border border-gray-100"
-                                                    )}>
-                                                        <Car className="h-6 w-6 mb-1" />
-                                                        <span className="text-[8px] font-black uppercase">VHL</span>
+                                                    <div className="flex items-center gap-3.5 min-w-0">
+                                                        <div
+                                                            className={cn(
+                                                                "h-10 w-10 rounded-xl flex items-center justify-center font-bold text-sm shrink-0",
+                                                                isSelected
+                                                                    ? "bg-primary text-white"
+                                                                    : "bg-white text-gray-600 border border-gray-200"
+                                                            )}
+                                                        >
+                                                            {client.name?.[0] || "C"}
+                                                        </div>
+                                                        <div className="min-w-0">
+                                                            <div className="font-bold text-sm text-gray-900 truncate">
+                                                                {client.name}
+                                                            </div>
+                                                            <div className="text-xs text-gray-500">
+                                                                {client.phone} • {vCount} véhicule(s)
+                                                            </div>
+                                                        </div>
                                                     </div>
-                                                    <div className="text-left">
-                                                        <div className="font-black text-gray-900 tracking-tight uppercase italic">{v.brand} {v.model}</div>
-                                                        <div className="inline-block px-3 py-1 bg-gray-900 text-white text-[10px] font-black rounded-lg mt-2 tracking-widest italic">{v.plate}</div>
-                                                    </div>
-                                                    {formData.vehicleId === v.id && <CheckCircle2 className="h-6 w-6 text-red-600 ml-auto animate-in zoom-in duration-300" />}
+                                                    {isSelected && <CheckCircle className="h-5 w-5 text-primary shrink-0" />}
                                                 </button>
-                                            ))}
-                                        </div>
-                                    </div>
+                                            );
+                                        })
+                                    )}
+                                </div>
+                            </div>
+                        )}
+
+                        <div className="pt-4 border-t border-gray-100 flex justify-end">
+                            <Button
+                                type="button"
+                                disabled={!formData.clientId || showNewClientForm}
+                                onClick={() => setStep(2)}
+                                className="h-11 px-6 rounded-xl bg-gray-900 hover:bg-black text-white font-semibold gap-2"
+                            >
+                                Continuer <ArrowRight className="h-4 w-4" />
+                            </Button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* STEP 2: VEHICLE & AUDIT */}
+            {step === 2 && (
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div className="bg-white rounded-2xl border border-gray-200/80 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)] p-6 space-y-5 h-fit">
+                        <div>
+                            <div className="h-11 w-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center mb-4">
+                                <Car className="h-5 w-5" />
+                            </div>
+                            <h2 className="text-base font-bold text-gray-900">Véhicule & Audit</h2>
+                            <p className="text-xs text-gray-500 mt-1.5 leading-relaxed">
+                                Sélectionnez ou ajoutez le véhicule du client puis renseignez son état à la réception.
+                            </p>
+                        </div>
+
+                        <div className="p-4 rounded-xl bg-gray-50 border border-gray-200/80">
+                            <div className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider">Client</div>
+                            <div className="text-sm font-bold text-gray-900 mt-0.5">{selectedClient?.name}</div>
+                            <div className="text-xs text-gray-500">{selectedClient?.phone}</div>
+                        </div>
+
+                        <div className="space-y-1.5">
+                            <label className="text-xs font-semibold text-gray-600">Date et heure d&apos;entrée</label>
+                            <Input
+                                type="datetime-local"
+                                value={formData.dateIn}
+                                onChange={(e) => setFormData({ ...formData, dateIn: e.target.value })}
+                                className="h-10 rounded-xl bg-gray-50/70 border-gray-200"
+                            />
+                        </div>
+                    </div>
+
+                    <div className="lg:col-span-2 space-y-6">
+                        <div className="bg-white rounded-2xl border border-gray-200/80 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)] p-5 sm:p-6 space-y-5">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <h3 className="text-base font-bold text-gray-900">
+                                    Véhicules du client ({clientVehicles.length})
+                                </h3>
+                                {!showNewVehicleForm && (
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        onClick={() => setShowNewVehicleForm(true)}
+                                        className="h-10 rounded-xl border-dashed border-gray-300 hover:border-primary hover:text-primary text-xs font-semibold gap-2"
+                                    >
+                                        <Plus className="h-4 w-4" /> Ajouter un véhicule
+                                    </Button>
                                 )}
                             </div>
 
-                            {/* Audit section */}
-                            {formData.vehicleId && (
-                                <motion.div
-                                    initial={{ opacity: 0, y: 30 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                    className="bg-white rounded-[3rem] border border-gray-100 shadow-2xl shadow-gray-100/50 p-8 md:p-12"
-                                >
-                                    <div className="flex items-center gap-4 mb-10">
-                                        <div className="h-10 w-10 bg-red-50 rounded-xl flex items-center justify-center text-red-600 shadow-sm">
-                                            <ShieldCheck className="h-5 w-5" />
+                            {showNewVehicleForm ? (
+                                <div className="p-4 sm:p-5 bg-gray-50/70 rounded-2xl border border-gray-200/80 space-y-4">
+                                    <h4 className="text-sm font-bold text-gray-900">Nouveau véhicule</h4>
+                                    <div className="grid sm:grid-cols-2 gap-4">
+                                        <div className="space-y-1.5">
+                                            <label className="text-xs font-semibold text-gray-600">Marque *</label>
+                                            <Input
+                                                value={newVehicle.brand}
+                                                onChange={(e) => {
+                                                    setNewVehicle({ ...newVehicle, brand: e.target.value });
+                                                    if (vehicleErrors.brand) setVehicleErrors({ ...vehicleErrors, brand: undefined });
+                                                }}
+                                                placeholder="Ex: Renault"
+                                                className={`h-11 rounded-xl bg-white border-gray-200 ${errorInputClass(vehicleErrors.brand)}`}
+                                            />
+                                            <FieldError message={vehicleErrors.brand} />
                                         </div>
-                                        <h2 className="text-sm font-black text-gray-900 tracking-tighter uppercase">Expertise Réception</h2>
-                                    </div>
-
-                                    <div className="grid md:grid-cols-3 gap-10">
-                                        <div className="space-y-4">
-                                            <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">État de la Carrosserie</label>
-                                            <div className="grid grid-cols-2 gap-2 p-1.5 bg-gray-50 rounded-2xl">
-                                                {["Bon état", "Endommagé"].map(opt => (
-                                                    <button
-                                                        key={opt}
-                                                        onClick={() => setFormData({ ...formData, condition: opt })}
-                                                        className={cn(
-                                                            "py-4 text-[10px] font-black uppercase rounded-xl transition-all",
-                                                            formData.condition === opt ? "bg-gray-900 text-white shadow-xl shadow-gray-200" : "text-gray-400 hover:text-gray-600"
-                                                        )}
-                                                    >
-                                                        {opt}
-                                                    </button>
-                                                ))}
-                                            </div>
+                                        <div className="space-y-1.5">
+                                            <label className="text-xs font-semibold text-gray-600">Modèle *</label>
+                                            <Input
+                                                value={newVehicle.model}
+                                                onChange={(e) => {
+                                                    setNewVehicle({ ...newVehicle, model: e.target.value });
+                                                    if (vehicleErrors.model) setVehicleErrors({ ...vehicleErrors, model: undefined });
+                                                }}
+                                                placeholder="Ex: Clio V"
+                                                className={`h-11 rounded-xl bg-white border-gray-200 ${errorInputClass(vehicleErrors.model)}`}
+                                            />
+                                            <FieldError message={vehicleErrors.model} />
                                         </div>
-
-                                        <div className="space-y-4">
-                                            <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Niveau de Propreté</label>
-                                            <div className="grid grid-cols-2 gap-2 p-1.5 bg-gray-50 rounded-2xl">
-                                                {["Propre", "Sale"].map(opt => (
-                                                    <button
-                                                        key={opt}
-                                                        onClick={() => setFormData({ ...formData, cleanliness: opt })}
-                                                        className={cn(
-                                                            "py-4 text-[10px] font-black uppercase rounded-xl transition-all",
-                                                            formData.cleanliness === opt ? "bg-gray-900 text-white shadow-xl shadow-gray-200" : "text-gray-400 hover:text-gray-600"
-                                                        )}
-                                                    >
-                                                        {opt}
-                                                    </button>
-                                                ))}
-                                            </div>
+                                        <div className="space-y-1.5">
+                                            <label className="text-xs font-semibold text-gray-600">Immatriculation *</label>
+                                            <Input
+                                                value={newVehicle.plate}
+                                                onChange={(e) => {
+                                                    setNewVehicle({ ...newVehicle, plate: e.target.value.toUpperCase() });
+                                                    if (vehicleErrors.plate) setVehicleErrors({ ...vehicleErrors, plate: undefined });
+                                                }}
+                                                placeholder="AA-123-BB"
+                                                className={`h-11 rounded-xl bg-white border-gray-200 font-mono ${errorInputClass(vehicleErrors.plate)}`}
+                                            />
+                                            <FieldError message={vehicleErrors.plate} />
                                         </div>
-
-                                        <div className="space-y-4">
-                                            <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Quantité Carburant</label>
-                                            <div className="grid grid-cols-4 gap-1 p-1.5 bg-gray-50 rounded-2xl">
-                                                {["0%", "25%", "50%", "100%"].map(opt => (
-                                                    <button
-                                                        key={opt}
-                                                        onClick={() => setFormData({ ...formData, fuelLevel: opt })}
-                                                        className={cn(
-                                                            "py-4 text-[10px] font-black uppercase rounded-xl transition-all flex items-center justify-center",
-                                                            formData.fuelLevel === opt ? "bg-red-600 text-white shadow-xl shadow-red-100" : "text-gray-400 hover:text-gray-600"
-                                                        )}
-                                                    >
-                                                        {opt === "0%" ? "R" : opt === "100%" ? "P" : opt}
-                                                    </button>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div className="mt-12 pt-8 border-t border-gray-50 flex justify-between">
-                                        <Button variant="ghost" onClick={handleBack} className="h-16 px-8 font-black text-gray-400 hover:text-gray-900 transition-colors uppercase tracking-widest text-xs">Précédent</Button>
-                                        <Button
-                                            disabled={!formData.vehicleId || showNewVehicleForm}
-                                            onClick={handleNext}
-                                            className="h-16 px-12 bg-gray-900 hover:bg-red-600 text-white rounded-2xl font-black gap-4 transition-all hover:scale-[1.02] shadow-xl shadow-gray-200"
-                                        >
-                                            Continuer <ArrowRight className="h-5 w-5" />
-                                        </Button>
-                                    </div>
-                                </motion.div>
-                            )}
-                        </div>
-                    </motion.div>
-                )}
-
-                {/* STEP 3: SERVICES & PIÈCES */}
-                {step === 3 && (
-                    <motion.div
-                        key="step3"
-                        initial={{ opacity: 0, scale: 0.98 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0, scale: 1.02 }}
-                        className="grid lg:grid-cols-3 xl:grid-cols-4 gap-6 lg:gap-8"
-                    >
-                        {/* Info & Recap Panel */}
-                        <div className="lg:col-span-1 space-y-6">
-                            <div className="bg-white/40 backdrop-blur-md p-6 lg:p-8 rounded-[2.5rem] border border-white shadow-sm h-full flex flex-col">
-                                <div className="h-12 w-12 lg:h-14 lg:w-14 bg-red-600 rounded-2xl lg:rounded-3xl flex items-center justify-center text-white mb-6 shadow-2xl shadow-red-200">
-                                    <Wrench className="h-6 w-6" />
-                                </div>
-                                <h3 className="text-lg lg:text-xl font-black text-gray-900 leading-tight mb-4 uppercase italic">Prestations <br />& Pièces</h3>
-                                <p className="text-xs lg:text-sm font-medium text-gray-400 leading-relaxed mb-8">
-                                    Composez l'intervention en sélectionnant les services requis et en ajoutant les pièces détachées nécessaires.
-                                </p>
-
-                                <div className="mt-auto space-y-6">
-                                    <div className="p-4 lg:p-6 rounded-[2rem] bg-gray-900 text-white shadow-2xl shadow-gray-200">
-                                        <div className="text-[9px] lg:text-[10px] font-black text-white/40 uppercase tracking-widest mb-1">Total Estimé</div>
-                                        <div className="text-2xl lg:text-3xl font-black tracking-tighter">{totalCost.toLocaleString()} <span className="text-xs lg:text-sm font-light opacity-50">FCFA</span></div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Selection Area */}
-                        <div className="lg:col-span-2 xl:col-span-3 space-y-8">
-                            <div className="bg-white rounded-[3rem] border border-gray-100 shadow-2xl shadow-gray-100/50 p-6 md:p-8 lg:p-12">
-                                <h2 className="text-sm font-black text-gray-900 tracking-tighter uppercase ml-1 mb-8">Catalogue des Services <span className="text-red-600 text-[12px]">*</span></h2>
-
-                                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 max-h-[400px] overflow-y-auto no-scrollbar pr-2 p-1">
-                                    {services.map(s => {
-                                        const isSelected = formData.selectedServices.includes(s.name);
-                                        return (
-                                            <button
-                                                key={s.id}
-                                                onClick={() => toggleService(s.name, s.price)}
-                                                className={cn(
-                                                    "p-6 rounded-[2rem] border-2 text-left transition-all relative group",
-                                                    isSelected ? "border-red-600 bg-red-50/20 shadow-xl shadow-red-100/20" : "border-gray-50 bg-gray-50/20 hover:border-gray-200 hover:bg-white"
-                                                )}
-                                            >
-                                                <div className={cn(
-                                                    "text-[10px] font-black uppercase tracking-widest mb-2 transition-colors",
-                                                    isSelected ? "text-red-600" : "text-gray-400"
-                                                )}>
-                                                    {s.category}
-                                                </div>
-                                                <div className="font-black text-gray-900 text-xs tracking-tight">{s.name}</div>
-                                                <div className="mt-4 flex items-center justify-between">
-                                                    <span className="text-[10px] font-bold text-gray-400">{s.price.toLocaleString()} FCFA</span>
-                                                    {isSelected && <CheckCircle2 className="h-5 w-5 text-red-600 animate-in zoom-in" />}
-                                                </div>
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-                            </div>
-
-                            <div className="grid lg:grid-cols-2 gap-8">
-                                {/* Product Search */}
-                                <div className="bg-white rounded-[3rem] border border-gray-100 shadow-2xl shadow-gray-100/50 p-6 lg:p-10">
-                                    <div className="flex items-center gap-3 mb-8">
-                                        <div className="h-10 w-10 bg-red-50 rounded-xl flex items-center justify-center text-red-600">
-                                            <Package className="h-5 w-5" />
-                                        </div>
-                                        <h2 className="text-sm font-black text-gray-900 tracking-tighter uppercase">Pièces & Consommables</h2>
-                                    </div>
-
-                                    <div className="relative mb-6">
-                                        <Search className="absolute left-6 top-1/2 -translate-y-1/2 text-gray-300 h-5 w-5" />
-                                        <Input
-                                            placeholder="Rechercher une pièce..."
-                                            value={productSearch}
-                                            onChange={e => setProductSearch(e.target.value)}
-                                            className="h-16 pl-16 rounded-2xl bg-gray-50/50 border-none font-bold text-sm"
-                                        />
-                                    </div>
-
-                                    <div className="space-y-2 max-h-[300px] overflow-y-auto pr-2 no-scrollbar">
-                                        {filteredProducts.map(p => (
-                                            <button
-                                                key={p.id}
-                                                onClick={() => addProduct(p)}
-                                                disabled={p.stock <= 0}
-                                                className="w-full flex items-center justify-between p-5 rounded-2xl bg-gray-50/50 hover:bg-white border border-transparent hover:border-gray-100 transition-all group"
-                                            >
-                                                <div className="text-left">
-                                                    <div className="font-black text-gray-900 text-xs uppercase italic">{p.name}</div>
-                                                    <div className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-1">{p.price.toLocaleString()} FCFA • Stock: {p.stock}</div>
-                                                </div>
-                                                <div className="h-10 w-10 rounded-xl bg-white border border-gray-100 flex items-center justify-center text-gray-300 group-hover:text-red-600 group-hover:border-red-100 transition-all">
-                                                    <Plus className="h-4 w-4" />
-                                                </div>
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
-
-                                {/* Order Summary / Cart */}
-                                <div className="bg-gray-900 rounded-[3rem] border border-gray-800 shadow-2xl p-8 md:p-10 text-white flex flex-col">
-                                    <h2 className="text-sm font-black text-white/40 tracking-tighter uppercase mb-8">Récapitulatif Sélection</h2>
-
-                                    <div className="space-y-4 max-h-[350px] overflow-y-auto pr-2 no-scrollbar mb-8 flex-1">
-                                        {formData.selectedServices.map(sName => (
-                                            <div key={sName} className="flex items-center justify-between py-3 border-b border-white/5 group">
-                                                <div className="flex items-center gap-3">
-                                                    <div className="w-1.5 h-1.5 rounded-full bg-red-600" />
-                                                    <span className="text-xs font-black tracking-tight uppercase italic">{sName}</span>
-                                                </div>
-                                                <button onClick={() => toggleService(sName, 0)} className="h-8 w-8 rounded-lg bg-white/5 flex items-center justify-center text-white/20 hover:text-red-600 hover:bg-red-600/10 transition-all">
-                                                    <Trash2 className="h-3.5 w-3.5" />
-                                                </button>
-                                            </div>
-                                        ))}
-
-                                        {formData.addedProducts.map(p => (
-                                            <div key={p.id} className="flex items-center justify-between py-3 border-b border-white/5 group">
-                                                <div className="space-y-1">
-                                                    <div className="text-xs font-black tracking-tight uppercase italic">{p.name}</div>
-                                                    <div className="flex items-center gap-2">
-                                                        <button onClick={() => updateProductQty(p.id, -1)} className="h-6 w-6 rounded-md bg-white/5 flex items-center justify-center hover:bg-red-600 transition-colors">-</button>
-                                                        <span className="text-[10px] font-black text-white/30 px-2 uppercase">Qté: {p.quantity}</span>
-                                                        <button onClick={() => updateProductQty(p.id, 1)} className="h-6 w-6 rounded-md bg-white/5 flex items-center justify-center hover:bg-red-600 transition-colors">+</button>
-                                                    </div>
-                                                </div>
-                                                <div className="flex items-center gap-4">
-                                                    <span className="text-[10px] font-black tabular-nums">{(p.price * p.quantity).toLocaleString()} <span className="opacity-40">F</span></span>
-                                                    <button onClick={() => removeProduct(p.id)} className="h-8 w-8 rounded-lg bg-white/5 flex items-center justify-center text-white/20 hover:text-red-600 hover:bg-red-600/10 transition-all">
-                                                        <Trash2 className="h-3.5 w-3.5" />
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        ))}
-
-                                        {formData.selectedServices.length === 0 && formData.addedProducts.length === 0 && (
-                                            <div className="py-20 text-center text-white/10 font-black text-sm uppercase tracking-widest italic">
-                                                Aucune sélection
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    <div className="pt-6 border-t border-white/10 space-y-4">
-                                        <div className="space-y-2">
-                                            <p className="text-[10px] font-black text-white/40 uppercase tracking-widest ml-1">Symptômes & Observations</p>
-                                            <textarea
-                                                value={formData.symptoms}
-                                                onChange={e => setFormData({ ...formData, symptoms: e.target.value })}
-                                                placeholder="Décrivez les problèmes signalés par le client..."
-                                                className="w-full bg-white/5 border-none rounded-2xl p-5 text-sm font-medium focus:ring-2 focus:ring-red-600/50 min-h-[120px] transition-all placeholder:text-white/10"
+                                        <div className="space-y-1.5">
+                                            <label className="text-xs font-semibold text-gray-600">Kilométrage</label>
+                                            <Input
+                                                type="number"
+                                                min="0"
+                                                value={newVehicle.mileage}
+                                                onChange={(e) =>
+                                                    setNewVehicle({ ...newVehicle, mileage: parseInt(e.target.value) || 0 })
+                                                }
+                                                className="h-11 rounded-xl bg-white border-gray-200"
                                             />
                                         </div>
                                     </div>
+                                    <div className="flex justify-end gap-2 pt-2">
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            onClick={() => {
+                                                setShowNewVehicleForm(false);
+                                                setVehicleErrors({});
+                                            }}
+                                            className="h-10 rounded-xl"
+                                        >
+                                            Annuler
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            disabled={isLoading}
+                                            onClick={handleQuickVehicleCreate}
+                                            className="h-10 px-5 rounded-xl bg-primary hover:bg-primary/90 text-white font-semibold gap-2"
+                                        >
+                                            {isLoading ? <Loader className="h-4 w-4 animate-spin" /> : "Valider le véhicule"}
+                                        </Button>
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="space-y-4">
+                                    {clientVehicles.length > 0 && (
+                                        <div className="relative">
+                                            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 h-4 w-4" />
+                                            <Input
+                                                value={vehicleSearch}
+                                                onChange={(e) => setVehicleSearch(e.target.value)}
+                                                placeholder="Rechercher une plaque ou un modèle..."
+                                                className="pl-10 h-11 rounded-xl bg-gray-50/70 border-gray-200 focus:bg-white"
+                                            />
+                                        </div>
+                                    )}
+
+                                    {clientVehicles.length === 0 ? (
+                                        <div className="py-10 text-center border border-dashed border-gray-200 rounded-xl space-y-2">
+                                            <Car className="h-8 w-8 text-gray-300 mx-auto" />
+                                            <p className="text-xs text-gray-500">
+                                                Aucun véhicule enregistré pour ce client. Ajoutez-en un ci-dessus.
+                                            </p>
+                                        </div>
+                                    ) : (
+                                        <div className="grid sm:grid-cols-2 gap-3">
+                                            {clientVehicles.map((v) => {
+                                                const isSelected = formData.vehicleId === v.id;
+                                                return (
+                                                    <button
+                                                        key={v.id}
+                                                        type="button"
+                                                        onClick={() => setFormData({ ...formData, vehicleId: v.id })}
+                                                        className={cn(
+                                                            "flex items-center justify-between gap-3 p-4 rounded-xl border transition-all text-left cursor-pointer",
+                                                            isSelected
+                                                                ? "border-primary bg-primary/5 ring-1 ring-primary"
+                                                                : "border-gray-200/80 bg-gray-50/40 hover:bg-white hover:border-gray-300"
+                                                        )}
+                                                    >
+                                                        <div className="flex items-center gap-3 min-w-0">
+                                                            <div
+                                                                className={cn(
+                                                                    "h-10 w-10 rounded-xl flex items-center justify-center shrink-0",
+                                                                    isSelected
+                                                                        ? "bg-primary text-white"
+                                                                        : "bg-white text-gray-500 border border-gray-200"
+                                                                )}
+                                                            >
+                                                                <Car className="h-5 w-5" />
+                                                            </div>
+                                                            <div className="min-w-0">
+                                                                <div className="font-bold text-sm text-gray-900 truncate">
+                                                                    {v.brand} {v.model}
+                                                                </div>
+                                                                <span className="inline-block mt-0.5 px-2 py-0.5 bg-gray-900 text-white text-[10px] font-bold rounded">
+                                                                    {v.plate}
+                                                                </span>
+                                                            </div>
+                                                        </div>
+                                                        {isSelected && <CheckCircle className="h-5 w-5 text-primary shrink-0" />}
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Reception Audit */}
+                        <div className="bg-white rounded-2xl border border-gray-200/80 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)] p-5 sm:p-6 space-y-5">
+                            <div className="flex items-center gap-2.5">
+                                <div className="h-9 w-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
+                                    <ShieldCheck className="h-4 w-4" />
+                                </div>
+                                <h3 className="text-base font-bold text-gray-900">Expertise Réception</h3>
+                            </div>
+
+                            <div className="grid sm:grid-cols-3 gap-4">
+                                <div className="space-y-2">
+                                    <label className="text-xs font-semibold text-gray-600">État carrosserie</label>
+                                    <div className="grid grid-cols-2 gap-1.5 p-1 bg-gray-100 rounded-xl">
+                                        {["Bon état", "Endommagé"].map((opt) => (
+                                            <button
+                                                key={opt}
+                                                type="button"
+                                                onClick={() => setFormData({ ...formData, condition: opt })}
+                                                className={cn(
+                                                    "py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer",
+                                                    formData.condition === opt
+                                                        ? "bg-gray-900 text-white shadow-xs"
+                                                        : "text-gray-600 hover:text-gray-900"
+                                                )}
+                                            >
+                                                {opt}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                <div className="space-y-2">
+                                    <label className="text-xs font-semibold text-gray-600">Propreté</label>
+                                    <div className="grid grid-cols-2 gap-1.5 p-1 bg-gray-100 rounded-xl">
+                                        {["Propre", "Sale"].map((opt) => (
+                                            <button
+                                                key={opt}
+                                                type="button"
+                                                onClick={() => setFormData({ ...formData, cleanliness: opt })}
+                                                className={cn(
+                                                    "py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer",
+                                                    formData.cleanliness === opt
+                                                        ? "bg-gray-900 text-white shadow-xs"
+                                                        : "text-gray-600 hover:text-gray-900"
+                                                )}
+                                            >
+                                                {opt}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                <div className="space-y-2">
+                                    <label className="text-xs font-semibold text-gray-600">Niveau carburant</label>
+                                    <div className="grid grid-cols-4 gap-1 p-1 bg-gray-100 rounded-xl">
+                                        {["0%", "25%", "50%", "100%"].map((opt) => (
+                                            <button
+                                                key={opt}
+                                                type="button"
+                                                onClick={() => setFormData({ ...formData, fuelLevel: opt })}
+                                                className={cn(
+                                                    "py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer",
+                                                    formData.fuelLevel === opt
+                                                        ? "bg-primary text-white shadow-xs"
+                                                        : "text-gray-600 hover:text-gray-900"
+                                                )}
+                                            >
+                                                {opt === "0%" ? "R" : opt === "100%" ? "P" : opt}
+                                            </button>
+                                        ))}
+                                    </div>
                                 </div>
                             </div>
 
-                            <div className="mt-8 pt-8 border-t border-gray-50 flex justify-between">
-                                <Button variant="ghost" onClick={handleBack} className="h-16 px-8 font-black text-gray-400 hover:text-gray-900 transition-colors uppercase tracking-widest text-xs">Précédent</Button>
+                            <div className="pt-4 border-t border-gray-100 flex justify-between">
                                 <Button
-                                    disabled={formData.selectedServices.length === 0 || !formData.symptoms}
-                                    onClick={handleNext}
-                                    className="h-16 px-12 bg-gray-900 hover:bg-red-600 text-white rounded-2xl font-black gap-4 transition-all hover:scale-[1.02] shadow-xl shadow-gray-200"
+                                    type="button"
+                                    variant="ghost"
+                                    onClick={() => setStep(1)}
+                                    className="h-11 rounded-xl font-semibold"
                                 >
-                                    Valider le dossier <ArrowRight className="h-5 w-5" />
+                                    Précédent
+                                </Button>
+                                <Button
+                                    type="button"
+                                    disabled={!formData.vehicleId || showNewVehicleForm}
+                                    onClick={() => setStep(3)}
+                                    className="h-11 px-6 rounded-xl bg-gray-900 hover:bg-black text-white font-semibold gap-2"
+                                >
+                                    Continuer <ArrowRight className="h-4 w-4" />
                                 </Button>
                             </div>
                         </div>
-                    </motion.div>
-                )}
+                    </div>
+                </div>
+            )}
 
-                {/* STEP 4: VALIDATION & RÈGLEMENT */}
-                {step === 4 && (
-                    <motion.div
-                        key="step4"
-                        initial={{ opacity: 0, scale: 0.98 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0, scale: 1.02 }}
-                        className="grid lg:grid-cols-2 xl:grid-cols-3 gap-6 lg:gap-8"
-                    >
-                        {/* Summary Column */}
-                        <div className="lg:col-span-1 xl:col-span-2 space-y-8">
-                            <div className="bg-white rounded-[3rem] border border-gray-100 shadow-2xl shadow-gray-100/50 p-6 md:p-8 lg:p-12">
-                                <h2 className="text-sm font-black text-gray-900 tracking-tighter uppercase ml-1 mb-10">Récapitulatif de l'Intervention</h2>
-
-                                <div className="grid md:grid-cols-2 gap-6 lg:gap-12 mb-12">
-                                    <div className="space-y-6 lg:space-y-8">
-                                        <div className="flex items-center gap-4 lg:gap-6">
-                                            <div className="h-14 w-14 lg:h-16 lg:w-16 rounded-[1.5rem] lg:rounded-[2rem] bg-gray-50 flex items-center justify-center text-gray-400 border border-gray-100">
-                                                <Users className="h-6 w-6 lg:h-7 lg:w-7" />
-                                            </div>
-                                            <div>
-                                                <div className="text-[9px] lg:text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Client</div>
-                                                <div className="font-black text-lg lg:text-xl text-gray-900 tracking-tight">{selectedClient?.name}</div>
-                                                <div className="text-[10px] lg:text-xs font-bold text-gray-300 uppercase tracking-widest">{selectedClient?.phone}</div>
-                                            </div>
-                                        </div>
-                                        <div className="flex items-center gap-4 lg:gap-6">
-                                            <div className="h-14 w-14 lg:h-16 lg:w-16 rounded-[1.5rem] lg:rounded-[2rem] bg-gray-900 flex items-center justify-center text-white shadow-xl shadow-gray-200">
-                                                <Car className="h-6 w-6 lg:h-7 lg:w-7" />
-                                            </div>
-                                            <div>
-                                                <div className="text-[9px] lg:text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Véhicule</div>
-                                                <div className="font-black text-lg lg:text-xl text-gray-900 tracking-tight uppercase italic">{selectedVehicle?.brand} {selectedVehicle?.model}</div>
-                                                <div className="inline-block px-3 py-1 bg-red-600 text-white text-[9px] lg:text-[10px] font-black rounded-lg mt-1 tracking-widest italic">{selectedVehicle?.plate}</div>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div className="bg-gray-50/50 p-6 lg:p-8 rounded-[2rem] lg:rounded-[2.5rem] border border-gray-100 shadow-inner">
-                                        <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-6">Expertise Réception</div>
-                                        <div className="grid grid-cols-1 gap-3 lg:gap-4">
-                                            <div className="flex items-center justify-between p-4 bg-white rounded-2xl border border-gray-100">
-                                                <div className="flex items-center gap-3">
-                                                    <div className="w-1 h-1 rounded-full bg-red-600" />
-                                                    <span className="text-[10px] font-black text-gray-400 uppercase">État</span>
-                                                </div>
-                                                <span className="text-xs font-black text-gray-900">{formData.condition}</span>
-                                            </div>
-                                            <div className="flex items-center justify-between p-4 bg-white rounded-2xl border border-gray-100">
-                                                <div className="flex items-center gap-3">
-                                                    <div className="w-1 h-1 rounded-full bg-red-600" />
-                                                    <span className="text-[10px] font-black text-gray-400 uppercase">Propreté</span>
-                                                </div>
-                                                <span className="text-xs font-black text-gray-900">{formData.cleanliness}</span>
-                                            </div>
-                                            <div className="flex items-center justify-between p-4 bg-white rounded-2xl border border-gray-100">
-                                                <div className="flex items-center gap-3">
-                                                    <div className="w-1 h-1 rounded-full bg-red-600" />
-                                                    <span className="text-[10px] font-black text-gray-400 uppercase">Carburant</span>
-                                                </div>
-                                                <span className="text-xs font-black text-gray-900">{formData.fuelLevel}</span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="space-y-6">
-                                    <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Prestations & Pièces sélectionnées</div>
-                                    <div className="bg-gray-900 rounded-[2.5rem] p-8 text-white">
-                                        <div className="space-y-4">
-                                            {formData.selectedServices.map(s => (
-                                                <div key={s} className="flex justify-between items-center text-sm">
-                                                    <span className="font-black italic uppercase text-white/80">{s}</span>
-                                                    <span className="font-black text-white/40">Inclus</span>
-                                                </div>
-                                            ))}
-                                            {formData.addedProducts.map(p => (
-                                                <div key={p.id} className="flex justify-between items-center text-sm">
-                                                    <span className="font-black italic uppercase text-white/80">{p.name} <span className="text-[10px] not-italic text-white/20 ml-2">x{p.quantity}</span></span>
-                                                    <span className="font-black text-white/40">{(p.price * p.quantity).toLocaleString()} F</span>
-                                                </div>
-                                            ))}
-                                        </div>
-                                        <div className="mt-8 pt-8 border-t border-white/5 flex justify-between items-end">
-                                            <div>
-                                                <div className="text-[10px] font-black text-white/20 uppercase tracking-widest">Date d'entrée</div>
-                                                <div className="font-black text-lg">{new Date(formData.dateIn).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}</div>
-                                            </div>
-                                            <div className="text-right">
-                                                <div className="text-[10px] font-black text-white/20 uppercase tracking-widest">Montant Total</div>
-                                                <div className="text-3xl font-black text-red-500 tabular-nums">{totalCost.toLocaleString()} <span className="text-sm">FCFA</span></div>
-                                            </div>
-                                        </div>
-                                    </div>
+            {/* STEP 3: SERVICES & PIÈCES */}
+            {step === 3 && (
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div className="lg:col-span-2 space-y-6">
+                        {/* Services */}
+                        <div className="bg-white rounded-2xl border border-gray-200/80 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)] p-5 sm:p-6 space-y-4">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <h3 className="text-base font-bold text-gray-900">
+                                    Catalogue des Services *
+                                </h3>
+                                <div className="relative w-full sm:w-60">
+                                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 h-3.5 w-3.5" />
+                                    <Input
+                                        placeholder="Rechercher un service..."
+                                        value={serviceSearch}
+                                        onChange={(e) => setServiceSearch(e.target.value)}
+                                        className="pl-8 h-9 text-xs rounded-xl bg-gray-50/70 border-gray-200"
+                                    />
                                 </div>
                             </div>
-                        </div>
 
-                        {/* Payment Column */}
-                        <div className="space-y-8">
-                            <div className="bg-white rounded-[3rem] border border-gray-100 shadow-2xl shadow-gray-100/50 p-6 lg:p-10">
-                                <h3 className="text-sm font-black text-gray-900 tracking-tighter uppercase mb-10">Règlement</h3>
-
-                                <div className="space-y-10">
-                                    <div className="space-y-4">
-                                        <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-2">Flux de facturation <span className="text-red-600">*</span></label>
-                                        <div className="grid grid-cols-1 gap-2 p-1.5 bg-gray-50 rounded-[2rem]">
-                                            {[
-                                                { id: "Encaisser maintenant", label: "Paiement Immédiat", sub: "Génère une facture payée" },
-                                                { id: "À la livraison", label: "Paiement à la sortie", sub: "En attente de règlement" }
-                                            ].map(opt => (
-                                                <button
-                                                    key={opt.id}
-                                                    onClick={() => setFormData({ ...formData, paymentStatus: opt.id })}
-                                                    className={cn(
-                                                        "flex flex-col items-center justify-center py-5 px-6 rounded-[1.75rem] transition-all",
-                                                        formData.paymentStatus === opt.id
-                                                            ? "bg-white text-gray-900 shadow-xl shadow-gray-200 border border-gray-100"
-                                                            : "text-gray-400 hover:text-gray-600"
-                                                    )}
-                                                >
-                                                    <span className="text-[10px] font-black uppercase tracking-tight">{opt.label}</span>
-                                                    <span className="text-[8px] font-bold opacity-50 mt-1 uppercase">{opt.sub}</span>
-                                                </button>
-                                            ))}
-                                        </div>
-                                    </div>
-
-                                    <div className="space-y-4">
-                                        <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-2">Méthode de Paiement <span className="text-red-600">*</span></label>
-                                        <div className="grid grid-cols-2 gap-3">
-                                            {[
-                                                { id: "Espèces", icon: Banknote },
-                                                { id: "Wave", icon: Wallet },
-                                                { id: "Orange Money", icon: Wallet },
-                                                { id: "Card", icon: CreditCard }
-                                            ].map(m => (
-                                                <button
-                                                    key={m.id}
-                                                    onClick={() => setFormData({ ...formData, paymentMethod: m.id })}
-                                                    className={cn(
-                                                        "flex flex-col items-center gap-2 lg:gap-3 p-4 lg:p-6 rounded-[1.5rem] lg:rounded-[1.75rem] border-2 transition-all group",
-                                                        formData.paymentMethod === m.id
-                                                            ? "border-red-600 bg-red-50/20 text-red-600 shadow-lg shadow-red-100/50"
-                                                            : "border-gray-50 bg-gray-50/30 text-gray-400 hover:border-gray-200 hover:bg-white"
-                                                    )}
-                                                >
-                                                    <m.icon className={cn("h-5 w-5 lg:h-6 lg:w-6 transition-transform group-hover:scale-110", formData.paymentMethod === m.id ? "text-red-600" : "text-gray-300")} />
-                                                    <span className="text-[9px] font-black uppercase tracking-tighter">{m.id}</span>
-                                                </button>
-                                            ))}
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="mt-12 pt-8 border-t border-gray-50">
-                                    <Button
-                                        onClick={handleSubmit}
-                                        disabled={isLoading}
-                                        className="w-full h-16 lg:h-20 bg-gray-900 hover:bg-red-600 text-white rounded-[1.5rem] lg:rounded-[2rem] font-black text-lg lg:text-xl gap-4 shadow-2xl shadow-gray-200 transition-all hover:scale-[1.02] active:scale-95 group"
-                                    >
-                                        {isLoading ? (
-                                            "Ouverture du dossier..."
-                                        ) : (
-                                            <>
-                                                Confirmer & Créer <Save className="h-6 w-6 group-hover:rotate-12 transition-transform" />
-                                            </>
+                            <div className="flex gap-1.5 overflow-x-auto pb-1">
+                                {serviceCategories.map((cat) => (
+                                    <button
+                                        key={cat}
+                                        type="button"
+                                        onClick={() => setServiceCategory(cat)}
+                                        className={cn(
+                                            "px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer",
+                                            serviceCategory === cat
+                                                ? "bg-gray-900 text-white"
+                                                : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                                         )}
-                                    </Button>
+                                    >
+                                        {cat === "ALL" ? "Tous" : cat}
+                                    </button>
+                                ))}
+                            </div>
 
-                                    <Button variant="ghost" onClick={handleBack} className="w-full h-14 mt-4 font-black text-gray-400 hover:text-gray-900 transition-colors uppercase tracking-widest text-[10px]">
-                                        Modifier les informations
-                                    </Button>
+                            <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-3 max-h-[300px] overflow-y-auto pr-1.5 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-gray-200 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-gray-300">
+                                {filteredServices.map((s) => {
+                                    const isSelected = formData.selectedServices.includes(s.name);
+                                    return (
+                                        <button
+                                            key={s.id}
+                                            type="button"
+                                            onClick={() => toggleService(s.name)}
+                                            className={cn(
+                                                "p-4 rounded-xl border text-left transition-all cursor-pointer",
+                                                isSelected
+                                                    ? "border-primary bg-primary/5 ring-1 ring-primary"
+                                                    : "border-gray-200/80 bg-gray-50/40 hover:bg-white hover:border-gray-300"
+                                            )}
+                                        >
+                                            <div className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">
+                                                {s.category}
+                                            </div>
+                                            <div className="font-bold text-sm text-gray-900 mt-1 line-clamp-2">
+                                                {s.name}
+                                            </div>
+                                            <div className="mt-3 flex items-center justify-between">
+                                                <span className="text-xs font-bold text-gray-700">
+                                                    {Number(s.price).toLocaleString("fr-FR")} F CFA
+                                                </span>
+                                                {isSelected && <CheckCircle className="h-4 w-4 text-primary" />}
+                                            </div>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                            <FieldError message={step3Errors.services} />
+                        </div>
+
+                        {/* Products */}
+                        <div className="bg-white rounded-2xl border border-gray-200/80 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)] p-5 sm:p-6 space-y-4">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div className="flex items-center gap-2">
+                                    <Box className="h-4 w-4 text-primary" />
+                                    <h3 className="text-base font-bold text-gray-900">Pièces & Consommables</h3>
+                                </div>
+                                <div className="relative w-full sm:w-60">
+                                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 h-3.5 w-3.5" />
+                                    <Input
+                                        placeholder="Rechercher une pièce..."
+                                        value={productSearch}
+                                        onChange={(e) => setProductSearch(e.target.value)}
+                                        className="pl-8 h-9 text-xs rounded-xl bg-gray-50/70 border-gray-200"
+                                    />
                                 </div>
                             </div>
+
+                            <div className="grid sm:grid-cols-2 gap-2.5 max-h-[260px] overflow-y-auto pr-1.5 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-gray-200 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-gray-300">
+                                {filteredProducts.map((p) => (
+                                    <button
+                                        key={p.id}
+                                        type="button"
+                                        onClick={() => addProduct(p)}
+                                        disabled={p.stock <= 0}
+                                        className="flex items-center justify-between p-3.5 rounded-xl bg-gray-50/60 hover:bg-white border border-gray-200/70 transition-all text-left disabled:opacity-50 cursor-pointer"
+                                    >
+                                        <div className="min-w-0 pr-2">
+                                            <div className="font-semibold text-sm text-gray-900 truncate">{p.name}</div>
+                                            <div className="text-xs text-gray-500 mt-0.5">
+                                                {Number(p.price).toLocaleString("fr-FR")} F CFA •{" "}
+                                                <span className={p.stock <= 0 ? "text-rose-600 font-semibold" : ""}>
+                                                    Stock: {p.stock}
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <div className="h-8 w-8 rounded-lg bg-white border border-gray-200 flex items-center justify-center text-gray-500 shrink-0">
+                                            <Plus className="h-4 w-4" />
+                                        </div>
+                                    </button>
+                                ))}
+                            </div>
                         </div>
-                    </motion.div>
-                )}
-            </AnimatePresence>
+                    </div>
+
+                    {/* Cart & Symptoms */}
+                    <div className="space-y-4 lg:sticky lg:top-20 lg:self-start">
+                        <div className="bg-gray-900 rounded-2xl p-4 sm:p-6 text-white space-y-4 shadow-[0_10px_30px_-10px_rgba(17,24,39,0.35)]">
+                            <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/10">
+                                <div>
+                                    <h3 className="text-base font-bold">Récapitulatif</h3>
+                                    <p className="text-[11px] text-gray-400">
+                                        {formData.selectedServices.length + formData.addedProducts.length} article(s) sélectionné(s)
+                                    </p>
+                                </div>
+                                {(formData.selectedServices.length > 0 || formData.addedProducts.length > 0) && (
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            setFormData((prev) => ({
+                                                ...prev,
+                                                selectedServices: [],
+                                                addedProducts: [],
+                                            }))
+                                        }
+                                        className="text-[11px] font-semibold text-gray-400 hover:text-white px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 transition-colors cursor-pointer"
+                                    >
+                                        Tout vider
+                                    </button>
+                                )}
+                            </div>
+
+                            <div className="space-y-2.5 max-h-[260px] sm:max-h-[300px] overflow-y-auto pr-2 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-white/20 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-white/35">
+                                {selectedServicesData.map((s) => (
+                                    <div
+                                        key={s.name}
+                                        className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white/5 border border-white/5 text-xs"
+                                    >
+                                        <div className="min-w-0">
+                                            <div className="font-semibold text-white truncate">{s.name}</div>
+                                            <span className="text-[10px] text-gray-400">Prestation</span>
+                                        </div>
+                                        <div className="flex items-center gap-2 shrink-0">
+                                            <span className="text-gray-200 font-semibold tabular-nums">
+                                                {Number(s.price).toLocaleString("fr-FR")} F CFA
+                                            </span>
+                                            <button
+                                                type="button"
+                                                onClick={() => toggleService(s.name)}
+                                                aria-label={`Retirer ${s.name}`}
+                                                className="p-1 rounded-lg text-gray-400 hover:text-rose-400 hover:bg-white/10 transition-colors cursor-pointer"
+                                            >
+                                                <Trash className="h-3.5 w-3.5" />
+                                            </button>
+                                        </div>
+                                    </div>
+                                ))}
+
+                                {formData.addedProducts.map((p) => (
+                                    <div
+                                        key={p.id}
+                                        className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white/5 border border-white/5 text-xs"
+                                    >
+                                        <div className="min-w-0 space-y-1.5">
+                                            <div className="font-semibold text-white truncate">{p.name}</div>
+                                            <div className="flex items-center gap-1.5">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => updateProductQty(p.id, -1)}
+                                                    className="h-6 w-6 rounded-md bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors cursor-pointer"
+                                                >
+                                                    <Minus className="h-3 w-3" />
+                                                </button>
+                                                <span className="text-[11px] font-bold min-w-[20px] text-center tabular-nums">
+                                                    {p.quantity}
+                                                </span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => updateProductQty(p.id, 1)}
+                                                    className="h-6 w-6 rounded-md bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors cursor-pointer"
+                                                >
+                                                    <Plus className="h-3 w-3" />
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center gap-2 shrink-0">
+                                            <span className="text-gray-200 font-semibold tabular-nums">
+                                                {(p.price * p.quantity).toLocaleString("fr-FR")} F CFA
+                                            </span>
+                                            <button
+                                                type="button"
+                                                onClick={() => removeProduct(p.id)}
+                                                aria-label={`Retirer ${p.name}`}
+                                                className="p-1 rounded-lg text-gray-400 hover:text-rose-400 hover:bg-white/10 transition-colors cursor-pointer"
+                                            >
+                                                <Trash className="h-3.5 w-3.5" />
+                                            </button>
+                                        </div>
+                                    </div>
+                                ))}
+
+                                {formData.selectedServices.length === 0 && formData.addedProducts.length === 0 && (
+                                    <p className="text-xs text-gray-400 text-center py-6 border border-dashed border-white/10 rounded-xl">
+                                        Aucune prestation ni pièce sélectionnée.
+                                    </p>
+                                )}
+                            </div>
+
+                            <div className="pt-3 border-t border-white/10 space-y-2">
+                                <label className="text-xs font-semibold text-gray-300">
+                                    Symptômes & Observations *
+                                </label>
+                                <textarea
+                                    value={formData.symptoms}
+                                    onChange={(e) => {
+                                        setFormData({ ...formData, symptoms: e.target.value });
+                                        if (step3Errors.symptoms) {
+                                            setStep3Errors({ ...step3Errors, symptoms: undefined });
+                                        }
+                                    }}
+                                    placeholder="Décrivez les problèmes signalés par le client..."
+                                    className={cn(
+                                        "w-full bg-white/10 border rounded-xl p-3 text-sm text-white placeholder:text-gray-400 min-h-[90px] resize-y focus:outline-none focus:ring-1",
+                                        step3Errors.symptoms
+                                            ? "border-rose-500 focus:ring-rose-500"
+                                            : "border-white/15 focus:border-white/40 focus:ring-white/30"
+                                    )}
+                                />
+                                {step3Errors.symptoms && (
+                                    <p className="text-xs text-rose-400 font-medium">{step3Errors.symptoms}</p>
+                                )}
+                            </div>
+
+                            <div className="pt-3 border-t border-white/10 flex flex-wrap items-baseline justify-between gap-2">
+                                <span className="text-xs text-gray-400 font-semibold uppercase tracking-wider">
+                                    Total Estimé
+                                </span>
+                                <span className="text-xl sm:text-2xl font-bold text-white tabular-nums">
+                                    {totalCost.toLocaleString("fr-FR")} F CFA
+                                </span>
+                            </div>
+                        </div>
+
+                        <div className="flex flex-col-reverse sm:flex-row justify-between gap-2.5">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setStep(2)}
+                                className="h-11 rounded-xl font-semibold sm:w-auto w-full"
+                            >
+                                Précédent
+                            </Button>
+                            <Button
+                                type="button"
+                                onClick={handleValidateStep3}
+                                className="flex-1 h-11 rounded-xl bg-gray-900 hover:bg-black text-white font-semibold gap-2"
+                            >
+                                Valider le dossier <ArrowRight className="h-4 w-4" />
+                            </Button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* STEP 4: VALIDATION & RÈGLEMENT */}
+            {step === 4 && (
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div className="lg:col-span-2 bg-white rounded-2xl border border-gray-200/80 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)] p-5 sm:p-6 space-y-6">
+                        <h3 className="text-base font-bold text-gray-900">Récapitulatif de l&apos;Intervention</h3>
+
+                        <div className="grid sm:grid-cols-2 gap-4">
+                            <div className="p-4 rounded-xl bg-gray-50 border border-gray-200/70">
+                                <div className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider">Client</div>
+                                <div className="text-sm font-bold text-gray-900 mt-1">{selectedClient?.name}</div>
+                                <div className="text-xs text-gray-500">{selectedClient?.phone}</div>
+                            </div>
+                            <div className="p-4 rounded-xl bg-gray-50 border border-gray-200/70">
+                                <div className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider">Véhicule</div>
+                                <div className="text-sm font-bold text-gray-900 mt-1">
+                                    {selectedVehicle?.brand} {selectedVehicle?.model}
+                                </div>
+                                <span className="inline-block mt-1 px-2 py-0.5 bg-gray-900 text-white text-[10px] font-bold rounded">
+                                    {selectedVehicle?.plate}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-3">
+                            <div className="p-3 rounded-xl bg-gray-50 border border-gray-200/70 text-center">
+                                <div className="text-[10px] font-semibold text-gray-400 uppercase">État</div>
+                                <div className="text-xs font-bold text-gray-900 mt-0.5">{formData.condition}</div>
+                            </div>
+                            <div className="p-3 rounded-xl bg-gray-50 border border-gray-200/70 text-center">
+                                <div className="text-[10px] font-semibold text-gray-400 uppercase">Propreté</div>
+                                <div className="text-xs font-bold text-gray-900 mt-0.5">{formData.cleanliness}</div>
+                            </div>
+                            <div className="p-3 rounded-xl bg-gray-50 border border-gray-200/70 text-center">
+                                <div className="text-[10px] font-semibold text-gray-400 uppercase">Carburant</div>
+                                <div className="text-xs font-bold text-gray-900 mt-0.5">{formData.fuelLevel}</div>
+                            </div>
+                        </div>
+
+                        <div className="bg-gray-900 rounded-2xl p-5 text-white space-y-3">
+                            {selectedServicesData.map((s) => (
+                                <div key={s.name} className="flex justify-between text-sm">
+                                    <span className="font-medium text-gray-200">Prestation : {s.name}</span>
+                                    <span className="font-bold tabular-nums">
+                                        {Number(s.price).toLocaleString("fr-FR")} F CFA
+                                    </span>
+                                </div>
+                            ))}
+                            {formData.addedProducts.map((p) => (
+                                <div key={p.id} className="flex justify-between text-sm">
+                                    <span className="font-medium text-gray-200">
+                                        {p.name} × {p.quantity}
+                                    </span>
+                                    <span className="font-bold tabular-nums">
+                                        {(p.price * p.quantity).toLocaleString("fr-FR")} F CFA
+                                    </span>
+                                </div>
+                            ))}
+                            <div className="pt-3 border-t border-white/10 flex justify-between items-baseline">
+                                <span className="text-xs text-gray-400 uppercase font-semibold">
+                                    Entrée :{" "}
+                                    {new Date(formData.dateIn).toLocaleString("fr-FR", {
+                                        dateStyle: "short",
+                                        timeStyle: "short",
+                                    })}
+                                </span>
+                                <span className="text-2xl font-bold tabular-nums">
+                                    {totalCost.toLocaleString("fr-FR")} F CFA
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="bg-white rounded-2xl border border-gray-200/80 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)] p-5 sm:p-6 space-y-5 h-fit">
+                        <h3 className="text-base font-bold text-gray-900">Règlement</h3>
+
+                        <div className="space-y-2">
+                            <label className="text-xs font-semibold text-gray-600">Flux de facturation</label>
+                            <div className="grid gap-2">
+                                {[
+                                    {
+                                        id: "À la livraison",
+                                        label: "Paiement à la sortie",
+                                        sub: "Facturation après travaux",
+                                    },
+                                    {
+                                        id: "Facture en attente",
+                                        label: "Émettre une facture (En attente)",
+                                        sub: "Génère une facture à encaisser plus tard",
+                                    },
+                                    {
+                                        id: "Encaisser maintenant",
+                                        label: "Paiement immédiat",
+                                        sub: "Génère une facture acquittée dès maintenant",
+                                    },
+                                ].map((opt) => (
+                                    <button
+                                        key={opt.id}
+                                        type="button"
+                                        onClick={() => setFormData({ ...formData, paymentStatus: opt.id })}
+                                        className={cn(
+                                            "p-3.5 rounded-xl border text-left transition-all cursor-pointer",
+                                            formData.paymentStatus === opt.id
+                                                ? "border-primary bg-primary/5 ring-1 ring-primary"
+                                                : "border-gray-200 bg-gray-50/50 hover:bg-white"
+                                        )}
+                                    >
+                                        <div className="text-xs font-bold text-gray-900">{opt.label}</div>
+                                        <div className="text-[11px] text-gray-500 mt-0.5">{opt.sub}</div>
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        {formData.paymentStatus === "Encaisser maintenant" ? (
+                            <div className="space-y-3 pt-1">
+                                <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 flex items-center justify-between">
+                                    <span className="text-xs font-semibold text-emerald-700">À encaisser</span>
+                                    <span className="text-sm font-bold text-emerald-900 tabular-nums">
+                                        {totalCost.toLocaleString("fr-FR")} F CFA
+                                    </span>
+                                </div>
+                                <div className="space-y-2">
+                                    <label className="text-xs font-semibold text-gray-600">Mode de paiement</label>
+                                    <PaymentMethodSelector
+                                        value={formData.paymentMethod}
+                                        onChange={(m) => setFormData({ ...formData, paymentMethod: m })}
+                                        columns={2}
+                                    />
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-200/80 text-xs text-gray-600 leading-relaxed">
+                                {formData.paymentStatus === "Facture en attente"
+                                    ? "Une facture en attente de paiement sera créée et apparaîtra dans Factures & Encaissement."
+                                    : "L'intervention sera ouverte en atelier. Vous pourrez la facturer et l'encaisser une fois terminée."}
+                            </div>
+                        )}
+
+                        <div className="pt-2 space-y-2.5">
+                            <Button
+                                type="button"
+                                disabled={isLoading}
+                                onClick={handleSubmit}
+                                className={cn(
+                                    "w-full h-11 rounded-xl text-white font-semibold gap-2 cursor-pointer",
+                                    formData.paymentStatus === "Encaisser maintenant"
+                                        ? "bg-emerald-600 hover:bg-emerald-700"
+                                        : "bg-primary hover:bg-primary/90"
+                                )}
+                            >
+                                {isLoading ? (
+                                    <Loader className="h-4 w-4 animate-spin" />
+                                ) : formData.paymentStatus === "Encaisser maintenant" ? (
+                                    <>
+                                        <Banknote className="h-4 w-4" /> Confirmer & Encaisser
+                                    </>
+                                ) : formData.paymentStatus === "Facture en attente" ? (
+                                    <>
+                                        <FileText className="h-4 w-4" /> Confirmer & Facturer
+                                    </>
+                                ) : (
+                                    <>
+                                        <FileText className="h-4 w-4" /> Confirmer & Créer
+                                    </>
+                                )}
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                onClick={() => setStep(3)}
+                                className="w-full h-10 rounded-xl text-xs font-semibold"
+                            >
+                                Modifier les prestations
+                            </Button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

@@ -2,8 +2,7 @@
 
 import { Dialog, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { AlertTriangle, Trash2 } from "lucide-react";
-import { motion } from "framer-motion";
+import { Trash } from "reicon-react";
 
 interface DeleteConfirmDialogProps {
     isOpen: boolean;
@@ -20,27 +19,24 @@ export function DeleteConfirmDialog({ isOpen, onClose, onConfirm, title, descrip
             onClose={onClose}
             title={title}
             showClose={false}
+            className="max-w-md"
         >
-            <div className="flex flex-col items-center text-center py-4">
-                <motion.div
-                    initial={{ scale: 0.9, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    className="h-20 w-20 bg-rose-50 text-rose-500 rounded-[1.5rem] flex items-center justify-center mb-6 shadow-inner"
-                >
-                    <Trash2 className="h-9 w-9" />
-                </motion.div>
-                <h3 className="text-[10px] font-black text-rose-500 uppercase tracking-[0.2em] mb-3">Zone de Danger</h3>
-                <p className="text-gray-500 font-medium text-sm leading-relaxed max-w-[280px]">{description}</p>
+            <div className="flex flex-col items-center text-center py-2">
+                <div className="h-14 w-14 bg-rose-50 text-rose-600 rounded-2xl flex items-center justify-center mb-4">
+                    <Trash className="h-7 w-7" />
+                </div>
+                <p className="text-xs font-bold text-rose-600 uppercase tracking-wider mb-2">Action irréversible</p>
+                <p className="text-gray-600 text-sm leading-relaxed">{description}</p>
             </div>
 
-            <DialogFooter className="mt-8">
+            <DialogFooter>
                 <Button
                     type="button"
                     variant="ghost"
                     onClick={onClose}
-                    className="h-12 px-6 rounded-xl text-gray-400 font-bold uppercase text-[10px] tracking-widest hover:bg-gray-50"
+                    className="h-10 px-4 rounded-xl text-gray-600 font-semibold"
                 >
-                    Abandonner
+                    Annuler
                 </Button>
                 <Button
                     type="button"
@@ -48,9 +44,9 @@ export function DeleteConfirmDialog({ isOpen, onClose, onConfirm, title, descrip
                         onConfirm();
                         onClose();
                     }}
-                    className="h-12 px-8 rounded-xl bg-rose-600 hover:bg-rose-700 text-white shadow-[0_10px_25px_-5px_rgba(225,29,72,0.4)] font-bold transition-all hover:scale-[1.02] active:scale-[0.98]"
+                    className="h-10 px-5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold"
                 >
-                    Confirmer la Suppression
+                    Confirmer la suppression
                 </Button>
             </DialogFooter>
         </Dialog>

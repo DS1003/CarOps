@@ -1,8 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Search, Filter, Plus, Car, User, Calendar, Gauge, Edit, Trash2, Eye } from "lucide-react";
+import { useState, useMemo } from "react";
+import { Search, Plus, Car, Edit, Trash, Eye, Speedometer } from "reicon-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { VehicleModal } from "@/components/modals/vehicle-modal";
@@ -11,32 +10,30 @@ import Link from "next/link";
 import { createVehicle, updateVehicle, deleteVehicle } from "@/app/actions/vehicles";
 import { useRouter } from "next/navigation";
 
-const container = {
-    hidden: { opacity: 0 },
-    show: {
-        opacity: 1,
-        transition: { staggerChildren: 0.05 }
-    }
-};
-
-const item = {
-    hidden: { opacity: 0, y: 15 },
-    show: { opacity: 1, y: 0, transition: { duration: 0.4 } }
-};
-
 export function VehicleList({ initialVehicles }: { initialVehicles: any[] }) {
     const router = useRouter();
     const [searchTerm, setSearchTerm] = useState("");
+    const [typeFilter, setTypeFilter] = useState("ALL");
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isDeleteOpen, setIsDeleteOpen] = useState(false);
     const [selectedVehicle, setSelectedVehicle] = useState<any | null>(null);
     const [isLoading, setIsLoading] = useState(false);
 
-    const filteredVehicles = initialVehicles.filter(v =>
-        v.brand.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        v.model.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        v.plate.toLowerCase().includes(searchTerm.toLowerCase())
-    );
+    const vehicleTypes = useMemo(() => {
+        const types = Array.from(new Set(initialVehicles.map((v) => v.type).filter(Boolean)));
+        return ["ALL", ...types];
+    }, [initialVehicles]);
+
+    const filteredVehicles = initialVehicles.filter((v) => {
+        const q = searchTerm.toLowerCase();
+        const matchesSearch =
+            (v.brand || "").toLowerCase().includes(q) ||
+            (v.model || "").toLowerCase().includes(q) ||
+            (v.plate || "").toLowerCase().includes(q) ||
+            (v.owner?.name || "").toLowerCase().includes(q);
+        const matchesType = typeFilter === "ALL" || v.type === typeFilter;
+        return matchesSearch && matchesType;
+    });
 
     const handleAdd = () => {
         setSelectedVehicle(null);
@@ -76,119 +73,184 @@ export function VehicleList({ initialVehicles }: { initialVehicles: any[] }) {
     };
 
     return (
-        <div className="space-y-10">
-            <motion.div
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="flex flex-col md:flex-row md:items-center justify-between gap-6"
-            >
+        <div className="space-y-6">
+            {/* Header */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-3xl font-bold text-gray-900 tracking-tight mb-2">Véhicules</h1>
-                    <p className="text-gray-500 font-medium">Consultez et gérez le parc automobile du garage.</p>
+                    <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">Véhicules</h1>
+                    <p className="text-sm text-gray-500 mt-1">
+                        Consultez et gérez le parc automobile du garage ({filteredVehicles.length}).
+                    </p>
                 </div>
                 <Button
                     onClick={handleAdd}
-                    className="h-12 bg-primary hover:bg-primary/90 shadow-sm rounded-xl gap-2 font-bold transition-all px-6"
+                    className="h-11 bg-gray-900 hover:bg-black text-white rounded-xl gap-2 font-semibold px-5 shadow-sm w-full sm:w-auto"
                 >
-                    <Plus className="h-5 w-5" /> Enregistrer un Véhicule
+                    <Plus className="h-4 w-4" /> Enregistrer un Véhicule
                 </Button>
-            </motion.div>
+            </div>
 
-            <motion.div
-                initial={{ opacity: 0, scale: 0.98 }}
-                animate={{ opacity: 1, scale: 1 }}
-                className="bg-white p-2 rounded-2xl border border-gray-100 shadow-sm flex flex-col md:flex-row gap-2 items-center"
-            >
-                <div className="relative flex-1 w-full">
-                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 h-4 w-4" />
+            {/* Search & Filter */}
+            <div className="bg-white p-3 sm:p-4 rounded-2xl border border-gray-200/80 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)] flex flex-col sm:flex-row gap-3">
+                <div className="relative flex-1">
+                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 h-4 w-4" />
                     <Input
-                        placeholder="Chercher par plaque, marque ou modèle..."
-                        className="pl-11 h-12 bg-gray-50/50 border-transparent rounded-xl focus:bg-white focus:shadow-sm focus:border-gray-200 transition-all"
+                        placeholder="Chercher par plaque, marque, modèle ou propriétaire..."
+                        className="pl-10 h-11 bg-gray-50/70 border-gray-200/60 rounded-xl focus:bg-white transition-all"
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                     />
                 </div>
-                <Button variant="ghost" className="h-12 px-5 rounded-xl text-gray-400 hover:text-gray-900 font-bold gap-2">
-                    <Filter className="h-4 w-4" /> Filtres
-                </Button>
-            </motion.div>
+                <div className="flex gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+                    {vehicleTypes.map((type) => (
+                        <button
+                            key={type}
+                            onClick={() => setTypeFilter(type)}
+                            className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors ${
+                                typeFilter === type
+                                    ? "bg-gray-900 text-white"
+                                    : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                            }`}
+                        >
+                            {type === "ALL" ? "Tous" : type}
+                        </button>
+                    ))}
+                </div>
+            </div>
 
-            <motion.div
-                variants={container}
-                initial="hidden"
-                animate="show"
-                className="bg-white rounded-[2rem] border border-gray-100 shadow-sm overflow-hidden"
-            >
-                <div className="overflow-x-auto">
-                    <table className="w-full border-collapse">
-                        <thead className="bg-gray-50/50 border-b border-gray-100">
-                            <tr>
-                                <th className="px-8 py-5 text-left text-[10px] font-bold uppercase tracking-widest text-gray-400">Véhicule</th>
-                                <th className="px-8 py-5 text-left text-[10px] font-bold uppercase tracking-widest text-gray-400">Immatriculation</th>
-                                <th className="px-8 py-5 text-left text-[10px] font-bold uppercase tracking-widest text-gray-400">Propriétaire</th>
-                                <th className="px-8 py-5 text-left text-[10px] font-bold uppercase tracking-widest text-gray-400">Kilométrage</th>
-                                <th className="px-8 py-5 text-right text-[10px] font-bold uppercase tracking-widest text-gray-400">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-gray-50">
+            {/* List */}
+            <div className="bg-white rounded-2xl border border-gray-200/80 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)] overflow-hidden">
+                {filteredVehicles.length === 0 ? (
+                    <div className="py-16 px-4 text-center">
+                        <div className="h-12 w-12 bg-gray-100 rounded-2xl flex items-center justify-center mx-auto mb-3 text-gray-400">
+                            <Car className="h-6 w-6" />
+                        </div>
+                        <p className="text-sm font-semibold text-gray-900">Aucun véhicule trouvé</p>
+                        <p className="text-xs text-gray-500 mt-1">Ajustez votre recherche ou enregistrez un véhicule.</p>
+                    </div>
+                ) : (
+                    <>
+                        {/* Mobile Cards */}
+                        <div className="divide-y divide-gray-100 md:hidden">
                             {filteredVehicles.map((vehicle) => (
-                                <motion.tr
-                                    variants={item}
-                                    key={vehicle.id}
-                                    className="group hover:bg-gray-50/50 transition-colors"
-                                >
-                                    <td className="px-8 py-5">
-                                        <div className="flex items-center gap-4">
-                                            <div className="h-12 w-12 rounded-2xl bg-gray-100 overflow-hidden flex items-center justify-center text-gray-400">
+                                <div key={vehicle.id} className="p-4 space-y-3">
+                                    <div className="flex items-center justify-between gap-3">
+                                        <div className="flex items-center gap-3 min-w-0">
+                                            <div className="h-11 w-11 rounded-xl bg-gray-100 overflow-hidden flex items-center justify-center text-gray-400 shrink-0">
                                                 {vehicle.imageUrl ? (
                                                     <img src={vehicle.imageUrl} alt={vehicle.brand} className="h-full w-full object-cover" />
                                                 ) : (
-                                                    <Car className="h-6 w-6" />
+                                                    <Car className="h-5 w-5" />
                                                 )}
                                             </div>
-                                            <div>
-                                                <div className="text-sm font-bold text-gray-900">{vehicle.brand} {vehicle.model}</div>
-                                                <div className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">{vehicle.type} • {vehicle.year}</div>
+                                            <div className="min-w-0">
+                                                <div className="text-sm font-bold text-gray-900 truncate">
+                                                    {vehicle.brand} {vehicle.model}
+                                                </div>
+                                                <div className="text-[11px] font-medium text-gray-400">
+                                                    {vehicle.type} • {vehicle.year}
+                                                </div>
                                             </div>
                                         </div>
-                                    </td>
-                                    <td className="px-8 py-5">
-                                        <span className="bg-white px-2.5 py-1 rounded-lg border border-gray-100 text-xs font-black uppercase tracking-wider text-gray-700 shadow-sm">
+                                        <span className="bg-gray-100 px-2.5 py-1 rounded-lg text-xs font-bold uppercase tracking-wider text-gray-800 shrink-0">
                                             {vehicle.plate}
                                         </span>
-                                    </td>
-                                    <td className="px-8 py-5">
-                                        <div className="flex items-center gap-2">
-                                            <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-[10px] font-bold text-primary">
-                                                {vehicle.owner?.name.charAt(0)}
-                                            </div>
-                                            <span className="text-sm font-bold text-gray-700">{vehicle.owner?.name}</span>
-                                        </div>
-                                    </td>
-                                    <td className="px-8 py-5 text-sm font-medium text-gray-600">
-                                        {vehicle.mileage.toLocaleString()} km
-                                    </td>
-                                    <td className="px-8 py-5 text-right">
-                                        <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all translate-x-2 group-hover:translate-x-0">
-                                            <Link href={`/admin/vehicule/${vehicle.id}`}>
-                                                <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl hover:bg-white hover:text-primary transition-all">
-                                                    <Eye className="h-4 w-4" />
-                                                </Button>
-                                            </Link>
-                                            <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl hover:bg-white hover:text-amber-600 transition-all" onClick={() => handleEdit(vehicle)}>
-                                                <Edit className="h-4 w-4" />
+                                    </div>
+
+                                    <div className="flex items-center justify-between text-xs text-gray-600">
+                                        <span>Propriétaire : <strong className="text-gray-900">{vehicle.owner?.name || "—"}</strong></span>
+                                        <span className="inline-flex items-center gap-1 font-medium">
+                                            <Speedometer className="h-3.5 w-3.5 text-gray-400" />
+                                            {vehicle.mileage.toLocaleString()} km
+                                        </span>
+                                    </div>
+
+                                    <div className="flex items-center justify-end gap-1 pt-2 border-t border-gray-50">
+                                        <Link href={`/admin/vehicule/${vehicle.id}`}>
+                                            <Button variant="ghost" size="sm" className="h-8 px-2.5 rounded-lg text-xs gap-1">
+                                                <Eye className="h-3.5 w-3.5" /> Voir
                                             </Button>
-                                            <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl hover:bg-white hover:text-rose-600 transition-all" onClick={() => handleDelete(vehicle)}>
-                                                <Trash2 className="h-4 w-4" />
-                                            </Button>
-                                        </div>
-                                    </td>
-                                </motion.tr>
+                                        </Link>
+                                        <Button variant="ghost" size="sm" className="h-8 px-2.5 rounded-lg text-xs gap-1 text-amber-600" onClick={() => handleEdit(vehicle)}>
+                                            <Edit className="h-3.5 w-3.5" /> Éditer
+                                        </Button>
+                                        <Button variant="ghost" size="sm" className="h-8 px-2.5 rounded-lg text-xs gap-1 text-rose-600" onClick={() => handleDelete(vehicle)}>
+                                            <Trash className="h-3.5 w-3.5" /> Suppr.
+                                        </Button>
+                                    </div>
+                                </div>
                             ))}
-                        </tbody>
-                    </table>
-                </div>
-            </motion.div>
+                        </div>
+
+                        {/* Desktop Table */}
+                        <div className="hidden md:block overflow-x-auto">
+                            <table className="w-full border-collapse">
+                                <thead className="bg-gray-50/70 border-b border-gray-100">
+                                    <tr>
+                                        <th className="px-6 py-4 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">Véhicule</th>
+                                        <th className="px-6 py-4 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">Immatriculation</th>
+                                        <th className="px-6 py-4 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">Propriétaire</th>
+                                        <th className="px-6 py-4 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">Kilométrage</th>
+                                        <th className="px-6 py-4 text-right text-[11px] font-semibold uppercase tracking-wider text-gray-500">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-gray-100">
+                                    {filteredVehicles.map((vehicle) => (
+                                        <tr key={vehicle.id} className="group hover:bg-gray-50/60 transition-colors">
+                                            <td className="px-6 py-4">
+                                                <div className="flex items-center gap-3.5">
+                                                    <div className="h-11 w-11 rounded-xl bg-gray-100 overflow-hidden flex items-center justify-center text-gray-400 shrink-0">
+                                                        {vehicle.imageUrl ? (
+                                                            <img src={vehicle.imageUrl} alt={vehicle.brand} className="h-full w-full object-cover" />
+                                                        ) : (
+                                                            <Car className="h-5 w-5" />
+                                                        )}
+                                                    </div>
+                                                    <div>
+                                                        <div className="text-sm font-bold text-gray-900">{vehicle.brand} {vehicle.model}</div>
+                                                        <div className="text-[11px] font-medium text-gray-400">{vehicle.type} • {vehicle.year}</div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td className="px-6 py-4">
+                                                <span className="bg-gray-100 px-2.5 py-1 rounded-lg text-xs font-bold uppercase tracking-wider text-gray-800">
+                                                    {vehicle.plate}
+                                                </span>
+                                            </td>
+                                            <td className="px-6 py-4">
+                                                <div className="flex items-center gap-2">
+                                                    <div className="h-7 w-7 rounded-lg bg-primary/10 flex items-center justify-center text-xs font-bold text-primary">
+                                                        {vehicle.owner?.name?.charAt(0) || "?"}
+                                                    </div>
+                                                    <span className="text-sm font-medium text-gray-700">{vehicle.owner?.name || "—"}</span>
+                                                </div>
+                                            </td>
+                                            <td className="px-6 py-4 text-sm font-medium text-gray-600">
+                                                {vehicle.mileage.toLocaleString()} km
+                                            </td>
+                                            <td className="px-6 py-4 text-right">
+                                                <div className="flex justify-end gap-1">
+                                                    <Link href={`/admin/vehicule/${vehicle.id}`}>
+                                                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-gray-400 hover:text-primary hover:bg-primary/5">
+                                                            <Eye className="h-4 w-4" />
+                                                        </Button>
+                                                    </Link>
+                                                    <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-gray-400 hover:text-amber-600 hover:bg-amber-50" onClick={() => handleEdit(vehicle)}>
+                                                        <Edit className="h-4 w-4" />
+                                                    </Button>
+                                                    <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-gray-400 hover:text-rose-600 hover:bg-rose-50" onClick={() => handleDelete(vehicle)}>
+                                                        <Trash className="h-4 w-4" />
+                                                    </Button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </>
+                )}
+            </div>
 
             <VehicleModal
                 isOpen={isModalOpen}

@@ -1,67 +1,78 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { ArrowUp, ArrowDown, Users, Car, Wrench, TrendingUp, ClipboardList, Banknote, AlertTriangle, FileText } from "lucide-react";
+import {
+    ArrowUp,
+    ArrowDown,
+    Users,
+    Car,
+    Settings2,
+    ChartTrend,
+    ClipboardList,
+    Banknote,
+    AlertTriangle,
+    FileText,
+} from "reicon-react";
 import { Stat } from "@/types";
 
 interface StatCardProps {
     data: Stat;
 }
 
-const ICON_MAP: Record<string, any> = {
-    "users": Users,
-    "car": Car,
-    "wrench": Wrench,
-    "trending": TrendingUp,
-    "clipboard": ClipboardList,
-    "banknote": Banknote,
-    "alert": AlertTriangle,
-    "file-text": FileText
+const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
+    users: Users,
+    car: Car,
+    wrench: Settings2,
+    trending: ChartTrend,
+    clipboard: ClipboardList,
+    banknote: Banknote,
+    alert: AlertTriangle,
+    "file-text": FileText,
 };
 
 export function StatCard({ data }: StatCardProps) {
-    const isPositive = data.trend && data.trend.startsWith('+');
-    const Icon = data.iconName ? (ICON_MAP[data.iconName] || TrendingUp) : (data.icon || TrendingUp);
+    const isPositive = data.trend && data.trend.startsWith("+");
+    const Icon = data.iconName
+        ? ICON_MAP[data.iconName] || ChartTrend
+        : data.icon || ChartTrend;
 
     return (
-        <motion.div
-            whileHover={{ y: -5, transition: { duration: 0.2 } }}
-            className="bg-white rounded-[2rem] p-6 border border-gray-100 shadow-sm relative overflow-hidden h-full group transition-all hover:shadow-xl hover:shadow-gray-200/50 hover:border-primary/20"
-        >
-            <div className="flex items-center justify-between relative z-10 w-full">
-                <div className="space-y-4">
-                    <div className="flex items-center gap-2">
-                        <div className="h-2 w-2 rounded-full bg-primary/20 group-hover:bg-primary transition-colors" />
-                        <p className="text-gray-400 text-[10px] font-bold uppercase tracking-widest">{data.label}</p>
-                    </div>
-
-                    <div className="space-y-1">
-                        <motion.p
-                            initial={{ scale: 0.9, opacity: 0 }}
-                            animate={{ scale: 1, opacity: 1 }}
-                            className="text-3xl font-bold text-gray-900 tracking-tight"
-                        >
-                            {data.value}
-                        </motion.p>
-
-                        {data.trend && (
-                            <div className={`flex items-center ${isPositive ? 'text-emerald-600' : 'text-rose-600'} bg-gray-50 group-hover:bg-white px-2 py-0.5 rounded-lg w-fit transition-all`}>
-                                {isPositive ? <ArrowUp className="h-3 w-3 mr-1" /> : <ArrowDown className="h-3 w-3 mr-1" />}
-                                <span className="text-[10px] font-black">{data.trend}</span>
-                            </div>
-                        )}
-                    </div>
+        <div className="bg-white rounded-2xl p-5 border border-gray-200/80 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)] hover:shadow-[0_10px_28px_-8px_rgba(0,0,0,0.08)] hover:border-gray-300/80 transition-all duration-200 h-full flex flex-col justify-between group">
+            <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                    <p className="text-xs font-semibold text-gray-500 truncate">
+                        {data.label}
+                    </p>
+                    <p className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight mt-2 tabular-nums">
+                        {data.value}
+                    </p>
                 </div>
 
-                <div className="relative shrink-0">
-                    <div className="absolute inset-0 bg-primary/20 blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity" />
-                    <div className="relative bg-primary/5 rounded-2xl p-4 text-primary transition-all group-hover:scale-110 group-hover:bg-primary group-hover:text-white duration-500 shadow-sm">
-                        <Icon strokeWidth={2.5} className="h-7 w-7" />
-                    </div>
+                <div className="h-11 w-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 group-hover:bg-primary group-hover:text-white transition-colors duration-200">
+                    <Icon className="h-5 w-5" />
                 </div>
             </div>
 
-            <div className="absolute -bottom-10 -right-10 h-32 w-32 bg-primary/5 rounded-full blur-3xl group-hover:bg-primary/10 transition-all duration-700" />
-        </motion.div>
+            {data.trend && (
+                <div className="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between">
+                    <span
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold ${
+                            isPositive
+                                ? "bg-emerald-50 text-emerald-700"
+                                : "bg-rose-50 text-rose-700"
+                        }`}
+                    >
+                        {isPositive ? (
+                            <ArrowUp className="h-3 w-3" />
+                        ) : (
+                            <ArrowDown className="h-3 w-3" />
+                        )}
+                        {data.trend}
+                    </span>
+                    <span className="text-[11px] text-gray-400 font-medium">
+                        vs mois dernier
+                    </span>
+                </div>
+            )}
+        </div>
     );
 }

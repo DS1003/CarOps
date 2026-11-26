@@ -1,6 +1,10 @@
+import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
+import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
+
+const SALT_ROUNDS = 12;
 
 const CLIENTS = [
     { id: 1, name: "Jean-Pierre Bernard", email: "jp.bernard@email.fr", phone: "06 12 34 56 78", address: "12 Rue de la Paix, 75002 Paris", joined: "15/05/2023", city: "Paris" },
@@ -94,15 +98,16 @@ const SERVICES = [
     { name: "Diagnostic Électronique", price: 65.00, duration: "0h45", category: "Diagnostic" },
 ];
 
+// ─── Utilisateurs avec mots de passe ─────────────────────────────
 const USERS = [
-    { name: "Admin CarOps", email: "admin@carops.fr", role: "ADMIN" },
-    { name: "Réceptionniste", email: "reception@carops.fr", role: "RECEPTION" },
-    { name: "Secrétaire", email: "secretaire@carops.fr", role: "SECRETAIRE" },
-    { name: "Mécanicien David", email: "meca.david@carops.fr", role: "ATELIER" },
+    { name: "Admin CarOps",    email: "admin@carops.fr",       role: "ADMIN",      password: "Admin@2024!" },
+    { name: "Réceptionniste",  email: "reception@carops.fr",   role: "RECEPTION",  password: "Reception@2024!" },
+    { name: "Secrétaire",      email: "secretaire@carops.fr",  role: "SECRETAIRE", password: "Secretaire@2024!" },
+    { name: "Mécanicien David",email: "meca.david@carops.fr",  role: "ATELIER",    password: "Atelier@2024!" },
 ];
 
 async function main() {
-    console.log("Start seeding...");
+    console.log("🚀 Start seeding...\n");
 
     // Clear existing data
     await prisma.invoice.deleteMany();
@@ -127,6 +132,7 @@ async function main() {
         });
         clientMap[c.id] = client.id;
     }
+    console.log(`✅ ${CLIENTS.length} clients créés`);
 
     // Vehicles mapping
     const vehicleMap: Record<number, string> = {};
@@ -145,6 +151,7 @@ async function main() {
         });
         vehicleMap[v.id] = vehicle.id;
     }
+    console.log(`✅ ${VEHICLES.length} véhicules créés`);
 
     // Interventions mapping
     const interventionMap: Record<string, string> = {};
@@ -165,6 +172,7 @@ async function main() {
         });
         interventionMap[i.id] = intervention.id;
     }
+    console.log(`✅ ${INTERVENTIONS.length} interventions créées`);
 
     // Invoices
     for (const inv of INVOICES) {
@@ -179,6 +187,7 @@ async function main() {
             }
         });
     }
+    console.log(`✅ ${INVOICES.length} factures créées`);
 
     // Products
     for (const p of PRODUCTS) {
@@ -186,6 +195,7 @@ async function main() {
             data: p
         });
     }
+    console.log(`✅ ${PRODUCTS.length} produits créés`);
 
     // Services
     for (const s of SERVICES) {
@@ -193,15 +203,31 @@ async function main() {
             data: s
         });
     }
+    console.log(`✅ ${SERVICES.length} services créés`);
 
-    // Users
+    // Users with hashed passwords
+    console.log("\n🔐 Hashage des mots de passe (bcrypt, 12 rounds)...");
     for (const u of USERS) {
+        const hashedPassword = await bcrypt.hash(u.password, SALT_ROUNDS);
         await prisma.user.create({
-            data: u
+            data: {
+                name: u.name,
+                email: u.email,
+                role: u.role,
+                password: hashedPassword,
+            },
         });
+        console.log(`   ✅ ${u.name} (${u.email}) → ${u.role}`);
     }
 
-    console.log("Seeding finished.");
+    console.log("\n" + "═".repeat(50));
+    console.log("📋 IDENTIFIANTS DE CONNEXION");
+    console.log("═".repeat(50));
+    for (const u of USERS) {
+        console.log(`   ${u.role.padEnd(12)} │ ${u.email.padEnd(26)} │ ${u.password}`);
+    }
+    console.log("═".repeat(50));
+    console.log("\n✨ Seeding terminé avec succès !");
 }
 
 main()
