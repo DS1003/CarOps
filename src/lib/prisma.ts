@@ -24,7 +24,11 @@ function createPrismaClient(): PrismaClient {
                                 (typeof error?.message === 'string' &&
                                     (error.message.includes("Can't reach database server") ||
                                         error.message.includes("Connection terminated") ||
-                                        error.message.includes("closed the connection")));
+                                        error.message.includes("closed the connection") ||
+                                        error.message.includes("kind: Closed") ||
+                                        error.message.includes("connection closed") ||
+                                        error.message.includes("Connection reset") ||
+                                        error.message.includes("ECONNRESET")));
 
                             if (isTransient && attempts <= 3) {
                                 console.warn(

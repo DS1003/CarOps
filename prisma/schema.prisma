@@ -20,19 +20,39 @@ model Client {
 }
 
 model Vehicle {
-  id            String         @id @default(cuid())
+  id            String                @id @default(cuid())
   brand         String
   model         String
-  plate         String         @unique
+  plate         String                @unique
   year          Int
   type          String
   color         String
   mileage       Int
-  createdAt     DateTime       @default(now())
+  createdAt     DateTime              @default(now())
   ownerId       String
   imageUrl      String?
   interventions Intervention[]
-  owner         Client         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  reminders     MaintenanceReminder[]
+  owner         Client                @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+}
+
+model MaintenanceReminder {
+  id            String   @id @default(cuid())
+  vehicleId     String
+  type          String   // Vidange, Révision, Pneus, Courroie, Freins, Contrôle technique, Autre
+  description   String?
+  dueDate       DateTime
+  dueMileage    Int?
+  status        String   @default("À venir") // À venir, Envoyé, Effectué, Expiré
+  emailSentAt   DateTime?
+  notes         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  vehicle       Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@index([vehicleId])
+  @@index([dueDate])
+  @@index([status])
 }
 
 model Intervention {

@@ -9,6 +9,7 @@ import {
     Box,
     ClipboardList,
     Banknote,
+    Calendar,
 } from "reicon-react";
 import { NavSection } from "@/types";
 
@@ -45,6 +46,12 @@ export const ADMIN_NAVIGATION: NavSection[] = [
         title: "STOCK",
         items: [
             { label: "Produits", icon: Box, href: "/admin/produit" },
+        ]
+    },
+    {
+        title: "PLANNING",
+        items: [
+            { label: "Agenda Entretien", icon: Calendar, href: "/admin/agenda" },
         ]
     },
     {
@@ -89,6 +96,12 @@ export const RECEPTION_NAVIGATION: NavSection[] = [
         items: [
             { label: "Produits", icon: Box, href: "/reception/produit" },
         ]
+    },
+    {
+        title: "PLANNING",
+        items: [
+            { label: "Agenda Entretien", icon: Calendar, href: "/reception/agenda" },
+        ]
     }
 ];
 
@@ -120,6 +133,12 @@ export const SECRETAIRE_NAVIGATION: NavSection[] = [
         items: [
             { label: "Clients", icon: Users, href: "/secretaire/client" },
             { label: "Véhicules", icon: Car, href: "/secretaire/vehicule" },
+        ]
+    },
+    {
+        title: "PLANNING",
+        items: [
+            { label: "Agenda Entretien", icon: Calendar, href: "/secretaire/agenda" },
         ]
     },
 ];
