@@ -120,7 +120,7 @@ export default function NouveauClientPage() {
                             <div className="relative">
                                 <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
                                 <Input
-                                    placeholder="06 12 34 56 78"
+                                    placeholder="+221 77 123 45 67"
                                     value={formData.phone}
                                     onChange={(e) => {
                                         setFormData({ ...formData, phone: e.target.value });
@@ -143,7 +143,7 @@ export default function NouveauClientPage() {
                         <div className="space-y-1.5">
                             <label className="text-xs font-semibold text-gray-600">Ville</label>
                             <Input
-                                placeholder="Lyon"
+                                placeholder="Dakar"
                                 value={formData.city}
                                 onChange={(e) => setFormData({ ...formData, city: e.target.value })}
                                 className="h-11 rounded-xl border-gray-200 bg-gray-50/70 focus:bg-white"

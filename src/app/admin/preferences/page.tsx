@@ -120,14 +120,12 @@ export default function PreferencesPage() {
                 role="switch"
                 aria-checked={checked}
                 onClick={() => onChange(!checked)}
-                className={`h-6 w-11 rounded-full transition-colors p-0.5 shrink-0 focus:outline-none ${
-                    checked ? "bg-primary" : "bg-gray-200"
-                }`}
+                className={`h-6 w-11 rounded-full transition-colors p-0.5 shrink-0 focus:outline-none ${checked ? "bg-primary" : "bg-gray-200"
+                    }`}
             >
                 <span
-                    className={`block h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${
-                        checked ? "translate-x-5" : "translate-x-0"
-                    }`}
+                    className={`block h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${checked ? "translate-x-5" : "translate-x-0"
+                        }`}
                 />
             </button>
         </div>
@@ -144,11 +142,10 @@ export default function PreferencesPage() {
 
             {saveStatus && (
                 <div
-                    className={`flex items-center gap-2 px-4 py-3 rounded-xl text-xs font-semibold animate-in fade-in transition-all ${
-                        saveStatus.type === "success"
-                            ? "bg-emerald-50 border border-emerald-200 text-emerald-800"
-                            : "bg-red-50 border border-red-200 text-red-800"
-                    }`}
+                    className={`flex items-center gap-2 px-4 py-3 rounded-xl text-xs font-semibold animate-in fade-in transition-all ${saveStatus.type === "success"
+                        ? "bg-emerald-50 border border-emerald-200 text-emerald-800"
+                        : "bg-red-50 border border-red-200 text-red-800"
+                        }`}
                 >
                     <CheckCircle className="h-4 w-4 shrink-0 text-emerald-600" />
                     <span>{saveStatus.message}</span>
@@ -164,11 +161,10 @@ export default function PreferencesPage() {
                             <button
                                 key={nav.id}
                                 onClick={() => setActiveTab(nav.id)}
-                                className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold whitespace-nowrap transition-all ${
-                                    isActive
-                                        ? "bg-white text-primary shadow-sm border border-gray-200/80"
-                                        : "text-gray-500 hover:text-gray-900 hover:bg-gray-100/70"
-                                }`}
+                                className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold whitespace-nowrap transition-all ${isActive
+                                    ? "bg-white text-primary shadow-sm border border-gray-200/80"
+                                    : "text-gray-500 hover:text-gray-900 hover:bg-gray-100/70"
+                                    }`}
                             >
                                 <nav.icon className="h-4 w-4 shrink-0" />
                                 {nav.label}
@@ -203,22 +199,24 @@ export default function PreferencesPage() {
 
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         <div className="space-y-1.5">
-                                            <label className="text-xs font-semibold text-gray-600">Numéro SIRET / ICE</label>
+                                            <label className="text-xs font-semibold text-gray-600">Numéro NINEA (Sénégal)</label>
                                             <Input
-                                                value={prefs.siret}
-                                                onChange={(e) => setPrefs({ ...prefs, siret: e.target.value })}
-                                                className="h-11 rounded-xl border-gray-200"
-                                                placeholder="123 456 789 00010"
+                                                value={prefs.ninea}
+                                                onChange={(e) => setPrefs({ ...prefs, ninea: e.target.value, siret: e.target.value })}
+                                                className="h-11 rounded-xl border-gray-200 font-mono text-sm"
+                                                placeholder="Ex: 006543212 2V2"
                                             />
+                                            <p className="text-[11px] text-gray-400">Numéro d&apos;Identification Nationale des Entreprises</p>
                                         </div>
                                         <div className="space-y-1.5">
-                                            <label className="text-xs font-semibold text-gray-600">TVA Intracommunautaire / NINEA</label>
+                                            <label className="text-xs font-semibold text-gray-600">Registre du Commerce (RCCM)</label>
                                             <Input
-                                                value={prefs.vatNumber}
-                                                onChange={(e) => setPrefs({ ...prefs, vatNumber: e.target.value })}
-                                                className="h-11 rounded-xl border-gray-200"
-                                                placeholder="FR 12 345678910"
+                                                value={prefs.rccm}
+                                                onChange={(e) => setPrefs({ ...prefs, rccm: e.target.value, vatNumber: e.target.value })}
+                                                className="h-11 rounded-xl border-gray-200 font-mono text-sm"
+                                                placeholder="Ex: SN.DKR.2023.B.14820"
                                             />
+                                            <p className="text-[11px] text-gray-400">Immatriculation au Greffe du Tribunal de Commerce</p>
                                         </div>
                                     </div>
 
@@ -285,11 +283,10 @@ export default function PreferencesPage() {
                                                 key={theme.id}
                                                 type="button"
                                                 onClick={() => handleThemeSelect(theme.id)}
-                                                className={`p-4 rounded-xl border transition-all text-center relative ${
-                                                    isActive
-                                                        ? "border-primary bg-primary/5 shadow-sm ring-2 ring-primary/20"
-                                                        : "border-gray-200 hover:border-gray-300"
-                                                }`}
+                                                className={`p-4 rounded-xl border transition-all text-center relative ${isActive
+                                                    ? "border-primary bg-primary/5 shadow-sm ring-2 ring-primary/20"
+                                                    : "border-gray-200 hover:border-gray-300"
+                                                    }`}
                                             >
                                                 {isActive && (
                                                     <span className="absolute top-2 right-2 h-4 w-4 rounded-full bg-primary text-white flex items-center justify-center">
@@ -414,7 +411,7 @@ export default function PreferencesPage() {
                                         onChange={(e) => setPrefs({ ...prefs, vatRate: Number(e.target.value) })}
                                         className="h-11 rounded-xl border-gray-200 font-semibold"
                                     />
-                                    <p className="text-[11px] text-gray-400">18% pour la zone UEMOA / 20% en France.</p>
+                                    <p className="text-[11px] text-gray-400">18% — Taux normal au Sénégal (DGID / zone UEMOA).</p>
                                 </div>
                             </div>
 

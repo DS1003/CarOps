@@ -118,7 +118,7 @@ export default function NewClientPage() {
                                     name="phone"
                                     value={formData.phone}
                                     onChange={handleChange}
-                                    placeholder="06 12 34 56 78"
+                                    placeholder="+221 77 123 45 67"
                                     className={`pl-10 h-11 rounded-xl bg-gray-50/70 border-gray-200 focus:bg-white ${errorInputClass(errors.phone)}`}
                                 />
                             </div>
@@ -131,7 +131,7 @@ export default function NewClientPage() {
                                 name="city"
                                 value={formData.city}
                                 onChange={handleChange}
-                                placeholder="Lyon"
+                                placeholder="Dakar"
                                 className="h-11 rounded-xl bg-gray-50/70 border-gray-200 focus:bg-white"
                             />
                         </div>

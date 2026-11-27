@@ -37,8 +37,8 @@ export interface PdfInvoiceInput {
 
 interface GaragePrefs {
     garageName: string;
-    siret: string;
-    vatNumber: string;
+    ninea: string;
+    rccm: string;
     address: string;
     phone: string;
     email: string;
@@ -50,13 +50,13 @@ interface GaragePrefs {
 function getGaragePrefs(): GaragePrefs {
     const defaults: GaragePrefs = {
         garageName: "RV 69 Premium Garage",
-        siret: "123 456 789 00010",
-        vatNumber: "FR 12 345678910",
-        address: "Zone Industrielle - Rue de l'Automobile, Dakar",
-        phone: "+221 33 800 00 00",
-        email: "contact@rv69garage.com",
+        ninea: "006543212 2V2",
+        rccm: "SN.DKR.2023.B.14820",
+        address: "Zone Industrielle - Km 4,5 Bd du Centenaire, Dakar",
+        phone: "+221 33 824 69 69",
+        email: "contact@rv69garage.sn",
         currency: DEFAULT_CURRENCY_SYMBOL,
-        invoiceFooterNote: "En cas de retard de paiement, pénalité exigible égale à 3 fois le taux d'intérêt légal en vigueur, majorée d'une indemnité forfaitaire pour frais de recouvrement selon la réglementation. Escompte : néant.",
+        invoiceFooterNote: "Facture établie conformément à la réglementation fiscale sénégalaise (DGID) et aux normes de l'OHADA. Pénalités de retard au taux légal en vigueur. Escompte : néant.",
         vatRate: 18,
     };
     if (typeof window === "undefined") return defaults;
@@ -64,15 +64,24 @@ function getGaragePrefs(): GaragePrefs {
         const raw = localStorage.getItem("rv69_preferences");
         if (!raw) return defaults;
         const parsed = JSON.parse(raw);
+        const ninea = parsed.ninea || (parsed.siret && parsed.siret !== "123 456 789 00010" ? parsed.siret : defaults.ninea);
+        const rccm = parsed.rccm || (parsed.vatNumber && parsed.vatNumber !== "FR 12 345678910" ? parsed.vatNumber : defaults.rccm);
+        const address = parsed.address && !parsed.address.includes("Lyon") ? parsed.address : defaults.address;
+        const phone = parsed.phone && !parsed.phone.includes("04 78") ? parsed.phone : defaults.phone;
+        const email = parsed.email && !parsed.email.includes(".fr") ? parsed.email : defaults.email;
+        const invoiceFooterNote = parsed.invoiceFooterNote && !parsed.invoiceFooterNote.includes("26 240")
+            ? parsed.invoiceFooterNote
+            : defaults.invoiceFooterNote;
+
         return {
             garageName: parsed.garageName || defaults.garageName,
-            siret: parsed.siret || defaults.siret,
-            vatNumber: parsed.vatNumber || defaults.vatNumber,
-            address: parsed.address || defaults.address,
-            phone: parsed.phone || defaults.phone,
-            email: parsed.email || defaults.email,
+            ninea,
+            rccm,
+            address,
+            phone,
+            email,
             currency: DEFAULT_CURRENCY_SYMBOL,
-            invoiceFooterNote: parsed.invoiceFooterNote || defaults.invoiceFooterNote,
+            invoiceFooterNote,
             vatRate: typeof parsed.vatRate === "number" ? parsed.vatRate : defaults.vatRate,
         };
     } catch {
@@ -226,10 +235,10 @@ export async function generateInvoicePdf(input: PdfInvoiceInput): Promise<void> 
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
     doc.setTextColor(55, 65, 81);
-    doc.text("69 Avenue de l'Automobile, 69000 Lyon", margin + 4.5, boxY + 19.5);
-    doc.text(`SIRET : ${prefs.siret}`, margin + 4.5, boxY + 24.5);
-    doc.text(`TVA Intra. : ${prefs.vatNumber}`, margin + 4.5, boxY + 29.5);
-    doc.text("Tél : 04 78 00 00 00 • contact@rv69.fr", margin + 4.5, boxY + 34.5);
+    doc.text(prefs.address || "Zone Industrielle - Km 4,5 Bd du Centenaire, Dakar", margin + 4.5, boxY + 19.5);
+    doc.text(`NINEA : ${prefs.ninea}`, margin + 4.5, boxY + 24.5);
+    doc.text(`RCCM : ${prefs.rccm}`, margin + 4.5, boxY + 29.5);
+    doc.text(`Tél : ${prefs.phone} • ${prefs.email}`, margin + 4.5, boxY + 34.5);
 
     // Right: Client & Véhicule
     const rightX = margin + boxW + 6;
@@ -425,8 +434,8 @@ export async function generateInvoicePdf(input: PdfInvoiceInput): Promise<void> 
     doc.setTextColor(17, 24, 39);
     const garageLine = [
         prefs.garageName,
-        prefs.siret ? `SIRET ${prefs.siret}` : null,
-        prefs.vatNumber ? `TVA ${prefs.vatNumber}` : null,
+        prefs.ninea ? `NINEA : ${prefs.ninea}` : null,
+        prefs.rccm ? `RCCM : ${prefs.rccm}` : null,
         prefs.phone ? `Tél : ${prefs.phone}` : null,
         prefs.email ? prefs.email : null,
     ].filter(Boolean).join(" • ");
