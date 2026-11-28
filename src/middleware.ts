@@ -13,6 +13,7 @@ const SESSION_COOKIE = "rv69-session";
 
 // Routes publiques (ne nécessitant pas d'authentification)
 const PUBLIC_PATHS = [
+    "/vitrine",
     "/auth/login",
     "/api/auth/login",
     "/api/auth/logout",
@@ -56,7 +57,7 @@ export async function middleware(request: NextRequest) {
     const token = request.cookies.get(SESSION_COOKIE)?.value;
 
     // Routes publiques
-    if (PUBLIC_PATHS.some((p) => pathname.startsWith(p))) {
+    if (pathname === "/" || PUBLIC_PATHS.some((p) => pathname.startsWith(p))) {
         // Si déjà connecté et visite /auth/login -> rediriger vers son dashboard
         if (pathname === "/auth/login" && token) {
             try {

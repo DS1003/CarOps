@@ -4,7 +4,25 @@ const globalForPrisma = global as unknown as { prisma: PrismaClient };
 
 function createPrismaClient(): PrismaClient {
     const baseClient = new PrismaClient({
-        log: process.env.NODE_ENV === 'development' ? ['warn', 'error'] : ['error'],
+        log:
+            process.env.NODE_ENV === 'development'
+                ? [
+                      { emit: 'event', level: 'warn' },
+                      { emit: 'event', level: 'error' },
+                  ]
+                : [{ emit: 'event', level: 'error' }],
+    });
+
+    baseClient.$on('warn', (e) => {
+        console.warn('[Prisma Warn]', e.message);
+    });
+
+    baseClient.$on('error', (e) => {
+        // Neon/PgBouncer closes idle pooled connections automatically; ignore harmless idle-close noise
+        if (e.message?.includes('kind: Closed')) {
+            return;
+        }
+        console.error('[Prisma Error]', e.message);
     });
 
     return baseClient.$extends({
@@ -49,4 +67,3 @@ function createPrismaClient(): PrismaClient {
 export const prisma = globalForPrisma.prisma || createPrismaClient();
 
 if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma;
-
