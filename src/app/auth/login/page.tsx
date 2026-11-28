@@ -140,8 +140,8 @@ function AuthCard() {
 
             const safeCallback =
                 callbackUrl &&
-                callbackUrl.startsWith("/") &&
-                !callbackUrl.startsWith("//")
+                    callbackUrl.startsWith("/") &&
+                    !callbackUrl.startsWith("//")
                     ? callbackUrl
                     : null;
 
@@ -692,15 +692,14 @@ function AuthCard() {
                                             {[1, 2, 3, 4].map((level) => (
                                                 <div
                                                     key={level}
-                                                    className={`h-1.5 rounded-full transition-colors ${
-                                                        strengthScore >= level
-                                                            ? strengthScore <= 2
-                                                                ? "bg-amber-500"
-                                                                : strengthScore === 3
+                                                    className={`h-1.5 rounded-full transition-colors ${strengthScore >= level
+                                                        ? strengthScore <= 2
+                                                            ? "bg-amber-500"
+                                                            : strengthScore === 3
                                                                 ? "bg-blue-500"
                                                                 : "bg-emerald-500"
-                                                            : "bg-gray-200"
-                                                    }`}
+                                                        : "bg-gray-200"
+                                                        }`}
                                                 />
                                             ))}
                                         </div>
@@ -708,9 +707,8 @@ function AuthCard() {
                                             {passwordRules.map((rule) => (
                                                 <div
                                                     key={rule.label}
-                                                    className={`flex items-center gap-1.5 text-[11px] font-medium ${
-                                                        rule.ok ? "text-emerald-600" : "text-gray-400"
-                                                    }`}
+                                                    className={`flex items-center gap-1.5 text-[11px] font-medium ${rule.ok ? "text-emerald-600" : "text-gray-400"
+                                                        }`}
                                                 >
                                                     <CheckCircle className="h-3 w-3 shrink-0" />
                                                     <span>{rule.label}</span>
@@ -898,7 +896,16 @@ export default function LoginPage() {
             </aside>
 
             {/* MOBILE-FIRST RIGHT / MAIN FORM SECTION */}
-            <section className="flex-1 flex flex-col justify-center px-4 py-8 sm:px-6 lg:px-12 xl:px-16">
+            <section className="flex-1 flex flex-col justify-center px-4 py-8 sm:px-6 lg:px-12 xl:px-16 relative">
+                <div className="w-full max-w-[440px] mx-auto mb-4 flex items-center justify-between">
+                    <a
+                        href="/vitrine"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-500 hover:text-primary transition-colors"
+                    >
+                        <ArrowLeft className="h-3.5 w-3.5" />
+                        Retour au site vitrine
+                    </a>
+                </div>
                 <Suspense
                     fallback={
                         <div className="w-full max-w-[440px] mx-auto bg-white rounded-3xl border border-gray-200/80 h-[460px] animate-pulse" />
