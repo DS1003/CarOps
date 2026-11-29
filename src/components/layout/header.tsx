@@ -237,13 +237,13 @@ export function Header({ role: roleProp, onMenuClick }: HeaderProps) {
 
     return (
         <header className="bg-white/90 backdrop-blur-xl border-b border-gray-200/70 sticky top-0 z-40 shrink-0">
-            <div className="px-4 sm:px-6 h-16 flex items-center justify-between gap-3 sm:gap-4">
-                <div className="flex items-center gap-3 flex-1 min-w-0">
+            <div className="px-3.5 sm:px-6 h-16 flex items-center justify-between gap-2.5 sm:gap-4">
+                <div className="flex items-center gap-2.5 sm:gap-3 flex-1 min-w-0">
                     <button
                         type="button"
                         onClick={onMenuClick}
                         aria-label="Ouvrir le menu"
-                        className="lg:hidden text-gray-600 p-2 rounded-xl hover:bg-gray-100 transition-colors cursor-pointer"
+                        className="lg:hidden text-gray-600 h-11 w-11 flex items-center justify-center rounded-xl hover:bg-gray-100 active:bg-gray-200 transition-colors cursor-pointer shrink-0"
                     >
                         <Menu className="h-5 w-5" />
                     </button>
@@ -254,8 +254,8 @@ export function Header({ role: roleProp, onMenuClick }: HeaderProps) {
                         </span>
                     </div>
 
-                    {/* Desktop Global Search with Ctrl+K hint */}
-                    <div className="hidden md:block relative w-full max-w-md">
+                    {/* Desktop & Tablet Portrait Global Search with Ctrl+K hint */}
+                    <div className="hidden md:block relative w-full max-w-sm lg:max-w-md">
                         <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
                         <Input
                             ref={searchInputRef}
@@ -266,14 +266,14 @@ export function Header({ role: roleProp, onMenuClick }: HeaderProps) {
                             }}
                             onBlur={() => setTimeout(() => setSearchOpen(false), 200)}
                             placeholder="Rechercher client, plaque, dossier..."
-                            className="pl-10 pr-16 h-9 w-full bg-gray-100/75 border-transparent rounded-xl text-sm focus:bg-white focus:border-gray-200 focus:ring-2 focus:ring-primary/10 transition-all"
+                            className="pl-10 pr-16 h-10 w-full bg-gray-100/75 border-transparent rounded-xl text-sm focus:bg-white focus:border-gray-200 focus:ring-2 focus:ring-primary/10 transition-all"
                         />
                         {searchQuery ? (
                             <button
                                 type="button"
                                 onClick={clearSearch}
                                 aria-label="Effacer la recherche"
-                                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-700 cursor-pointer"
+                                className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 flex items-center justify-center text-gray-400 hover:text-gray-700 cursor-pointer"
                             >
                                 <CloseCircle className="h-4 w-4" />
                             </button>
@@ -287,13 +287,13 @@ export function Header({ role: roleProp, onMenuClick }: HeaderProps) {
                     </div>
                 </div>
 
-                <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+                <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
                     {/* Mobile search button */}
                     <button
                         type="button"
                         onClick={() => setMobileSearchOpen((p) => !p)}
                         aria-label="Rechercher"
-                        className="md:hidden p-2 rounded-xl text-gray-500 hover:text-gray-900 hover:bg-gray-100/80 transition-colors cursor-pointer"
+                        className="md:hidden h-11 w-11 flex items-center justify-center rounded-xl text-gray-500 hover:text-gray-900 hover:bg-gray-100/80 active:bg-gray-200 transition-colors cursor-pointer"
                     >
                         <Search className="h-5 w-5" />
                     </button>
@@ -303,7 +303,7 @@ export function Header({ role: roleProp, onMenuClick }: HeaderProps) {
                         href="/vitrine"
                         target="_blank"
                         title="Voir le site vitrine public"
-                        className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium text-gray-600 hover:text-primary hover:bg-primary/5 border border-gray-200/70 transition-colors"
+                        className="hidden sm:inline-flex items-center gap-1.5 px-3 h-10 rounded-xl text-xs font-medium text-gray-600 hover:text-primary hover:bg-primary/5 border border-gray-200/70 transition-colors"
                     >
                         <Globe className="h-3.5 w-3.5" />
                         <span className="hidden xl:inline">Site vitrine</span>
@@ -315,16 +315,16 @@ export function Header({ role: roleProp, onMenuClick }: HeaderProps) {
                             type="button"
                             onClick={() => setNotifOpen((prev) => !prev)}
                             aria-label="Notifications"
-                            className="p-2 rounded-xl text-gray-500 hover:text-gray-900 hover:bg-gray-100/80 transition-colors relative cursor-pointer"
+                            className="h-11 w-11 sm:h-10 sm:w-10 flex items-center justify-center rounded-xl text-gray-500 hover:text-gray-900 hover:bg-gray-100/80 active:bg-gray-200 transition-colors relative cursor-pointer"
                         >
                             <Bell className="h-5 w-5" />
                             {notifications.length > 0 && (
-                                <span className="absolute top-2 right-2 h-2 w-2 bg-primary rounded-full ring-2 ring-white" />
+                                <span className="absolute top-2.5 right-2.5 h-2 w-2 bg-primary rounded-full ring-2 ring-white" />
                             )}
                         </button>
 
                         {notifOpen && (
-                            <div className="absolute right-0 mt-2 w-72 sm:w-80 bg-white/95 backdrop-blur-xl rounded-2xl shadow-xl border border-gray-200/80 py-2 z-50">
+                            <div className="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 top-[68px] sm:top-auto sm:mt-2 sm:w-80 bg-white/95 backdrop-blur-xl rounded-2xl shadow-xl border border-gray-200/80 py-2 z-50">
                                 <div className="px-4 py-2 border-b border-gray-100 flex items-center justify-between">
                                     <span className="text-xs font-bold text-gray-900">Notifications</span>
                                     <span className="text-[10px] font-semibold bg-primary/10 text-primary px-2 py-0.5 rounded-full">

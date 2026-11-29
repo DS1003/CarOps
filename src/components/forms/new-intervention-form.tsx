@@ -809,14 +809,14 @@ export function NewInterventionForm({
 
                                 <div className="space-y-2">
                                     <label className="text-xs font-semibold text-gray-600">Niveau carburant</label>
-                                    <div className="grid grid-cols-4 gap-1 p-1 bg-gray-100 rounded-xl">
+                                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 bg-gray-100 rounded-xl">
                                         {["0%", "25%", "50%", "100%"].map((opt) => (
                                             <button
                                                 key={opt}
                                                 type="button"
                                                 onClick={() => setFormData({ ...formData, fuelLevel: opt })}
                                                 className={cn(
-                                                    "py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer",
+                                                    "py-2.5 sm:py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer",
                                                     formData.fuelLevel === opt
                                                         ? "bg-primary text-white shadow-xs"
                                                         : "text-gray-600 hover:text-gray-900"
@@ -971,7 +971,7 @@ export function NewInterventionForm({
                     </div>
 
                     {/* Cart & Symptoms */}
-                    <div className="space-y-4 lg:sticky lg:top-20 lg:self-start">
+                    <div className="space-y-4 lg:sticky lg:top-4 lg:self-start">
                         <div className="bg-gray-900 rounded-2xl p-4 sm:p-6 text-white space-y-4 shadow-[0_10px_30px_-10px_rgba(17,24,39,0.35)]">
                             <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/10">
                                 <div>
@@ -1034,7 +1034,8 @@ export function NewInterventionForm({
                                                 <button
                                                     type="button"
                                                     onClick={() => updateProductQty(p.id, -1)}
-                                                    className="h-6 w-6 rounded-md bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors cursor-pointer"
+                                                    aria-label="Diminuer la quantité"
+                                                    className="h-8 w-8 sm:h-6 sm:w-6 rounded-md bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors cursor-pointer"
                                                 >
                                                     <Minus className="h-3 w-3" />
                                                 </button>
@@ -1044,7 +1045,8 @@ export function NewInterventionForm({
                                                 <button
                                                     type="button"
                                                     onClick={() => updateProductQty(p.id, 1)}
-                                                    className="h-6 w-6 rounded-md bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors cursor-pointer"
+                                                    aria-label="Augmenter la quantité"
+                                                    className="h-8 w-8 sm:h-6 sm:w-6 rounded-md bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors cursor-pointer"
                                                 >
                                                     <Plus className="h-3 w-3" />
                                                 </button>

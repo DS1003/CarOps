@@ -11,13 +11,12 @@ import {
     Eye,
     Car,
     Users,
-    ArrowLeft,
-    ArrowRight,
 } from "reicon-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ClientModal } from "@/components/modals/client-modal";
 import { DeleteConfirmDialog } from "@/components/modals/delete-confirm-dialog";
+import { Pagination } from "@/components/ui/pagination";
 import Link from "next/link";
 import { createClient, updateClient, deleteClient } from "@/app/actions/clients";
 import { useRouter } from "next/navigation";
@@ -178,17 +177,17 @@ export function ClientList({ initialClients }: { initialClients: any[] }) {
                                             </span>
                                         </div>
 
-                                        <div className="flex items-center justify-end gap-1 pt-2 border-t border-gray-50">
+                                        <div className="flex items-center justify-end gap-1.5 pt-2 border-t border-gray-50">
                                             <Link href={`/admin/client/${client.id}`}>
-                                                <Button variant="ghost" size="sm" className="h-8 px-2.5 rounded-lg text-xs gap-1">
-                                                    <Eye className="h-3.5 w-3.5" /> Voir
+                                                <Button variant="ghost" size="sm" className="h-10 px-3 rounded-xl text-xs gap-1">
+                                                    <Eye className="h-4 w-4" /> Voir
                                                 </Button>
                                             </Link>
-                                            <Button variant="ghost" size="sm" className="h-8 px-2.5 rounded-lg text-xs gap-1 text-amber-600" onClick={() => handleEdit(client)}>
-                                                <Edit className="h-3.5 w-3.5" /> Éditer
+                                            <Button variant="ghost" size="sm" className="h-10 px-3 rounded-xl text-xs gap-1 text-amber-600" onClick={() => handleEdit(client)}>
+                                                <Edit className="h-4 w-4" /> Éditer
                                             </Button>
-                                            <Button variant="ghost" size="sm" className="h-8 px-2.5 rounded-lg text-xs gap-1 text-rose-600" onClick={() => handleDelete(client)}>
-                                                <Trash className="h-3.5 w-3.5" /> Suppr.
+                                            <Button variant="ghost" size="sm" className="h-10 px-3 rounded-xl text-xs gap-1 text-rose-600" onClick={() => handleDelete(client)}>
+                                                <Trash className="h-4 w-4" /> Suppr.
                                             </Button>
                                         </div>
                                     </div>
@@ -196,16 +195,16 @@ export function ClientList({ initialClients }: { initialClients: any[] }) {
                             })}
                         </div>
 
-                        {/* Desktop Table View */}
+                        {/* Tablet & Desktop Table View */}
                         <div className="hidden md:block overflow-x-auto">
                             <table className="w-full border-collapse">
                                 <thead className="bg-gray-50/70 border-b border-gray-100">
                                     <tr>
-                                        <th className="px-6 py-4 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">Client</th>
-                                        <th className="px-6 py-4 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">Coordonnées</th>
-                                        <th className="px-6 py-4 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">Ville</th>
-                                        <th className="px-6 py-4 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">Parc Auto</th>
-                                        <th className="px-6 py-4 text-right text-[11px] font-semibold uppercase tracking-wider text-gray-500">Actions</th>
+                                        <th className="px-4 lg:px-6 py-4 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">Client</th>
+                                        <th className="px-4 lg:px-6 py-4 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">Coordonnées</th>
+                                        <th className="hidden lg:table-cell px-6 py-4 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">Ville</th>
+                                        <th className="px-4 lg:px-6 py-4 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">Parc Auto</th>
+                                        <th className="px-4 lg:px-6 py-4 text-right text-[11px] font-semibold uppercase tracking-wider text-gray-500">Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-gray-100">
@@ -219,53 +218,54 @@ export function ClientList({ initialClients }: { initialClients: any[] }) {
                                             .toUpperCase();
                                         return (
                                             <tr key={client.id} className="group hover:bg-gray-50/60 transition-colors">
-                                                <td className="px-6 py-4">
+                                                <td className="px-4 lg:px-6 py-4">
                                                     <div className="flex items-center gap-3.5">
                                                         <div className="h-10 w-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center text-xs font-bold shrink-0">
                                                             {initials}
                                                         </div>
-                                                        <div>
-                                                            <div className="text-sm font-bold text-gray-900">{client.name}</div>
+                                                        <div className="min-w-0">
+                                                            <div className="text-sm font-bold text-gray-900 truncate">{client.name}</div>
                                                             <div className="text-[11px] font-medium text-gray-400">
                                                                 #{client.id.slice(-4).toUpperCase()}
+                                                                {client.city && <span className="lg:hidden"> • {client.city}</span>}
                                                             </div>
                                                         </div>
                                                     </div>
                                                 </td>
-                                                <td className="px-6 py-4">
+                                                <td className="px-4 lg:px-6 py-4">
                                                     <div className="space-y-1 text-xs text-gray-600">
                                                         {client.email && (
-                                                            <div className="flex items-center gap-2">
-                                                                <Envelope className="h-3.5 w-3.5 text-gray-400" />
-                                                                {client.email}
+                                                            <div className="flex items-center gap-2 truncate max-w-[200px] xl:max-w-none">
+                                                                <Envelope className="h-3.5 w-3.5 text-gray-400 shrink-0" />
+                                                                <span className="truncate">{client.email}</span>
                                                             </div>
                                                         )}
-                                                        <div className="flex items-center gap-2">
-                                                            <Phone className="h-3.5 w-3.5 text-gray-400" />
+                                                        <div className="flex items-center gap-2 whitespace-nowrap">
+                                                            <Phone className="h-3.5 w-3.5 text-gray-400 shrink-0" />
                                                             {client.phone}
                                                         </div>
                                                     </div>
                                                 </td>
-                                                <td className="px-6 py-4 text-sm font-medium text-gray-700">
+                                                <td className="hidden lg:table-cell px-6 py-4 text-sm font-medium text-gray-700">
                                                     {client.city || "—"}
                                                 </td>
-                                                <td className="px-6 py-4">
+                                                <td className="px-4 lg:px-6 py-4 whitespace-nowrap">
                                                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-gray-100 text-gray-800 rounded-lg text-xs font-semibold">
                                                         <Car className="h-3.5 w-3.5 text-gray-500" />
-                                                        {client._count?.vehicles || 0} véhicule(s)
+                                                        {client._count?.vehicles || 0} <span className="hidden lg:inline">véhicule(s)</span>
                                                     </span>
                                                 </td>
-                                                <td className="px-6 py-4 text-right">
+                                                <td className="px-4 lg:px-6 py-4 text-right whitespace-nowrap">
                                                     <div className="flex justify-end gap-1">
                                                         <Link href={`/admin/client/${client.id}`}>
-                                                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-gray-400 hover:text-primary hover:bg-primary/5">
+                                                            <Button variant="ghost" size="icon" aria-label="Voir le client" className="h-10 w-10 lg:h-8 lg:w-8 rounded-lg text-gray-400 hover:text-primary hover:bg-primary/5">
                                                                 <Eye className="h-4 w-4" />
                                                             </Button>
                                                         </Link>
-                                                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-gray-400 hover:text-amber-600 hover:bg-amber-50" onClick={() => handleEdit(client)}>
+                                                        <Button variant="ghost" size="icon" aria-label="Éditer le client" className="h-10 w-10 lg:h-8 lg:w-8 rounded-lg text-gray-400 hover:text-amber-600 hover:bg-amber-50" onClick={() => handleEdit(client)}>
                                                             <Edit className="h-4 w-4" />
                                                         </Button>
-                                                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-gray-400 hover:text-rose-600 hover:bg-rose-50" onClick={() => handleDelete(client)}>
+                                                        <Button variant="ghost" size="icon" aria-label="Supprimer le client" className="h-10 w-10 lg:h-8 lg:w-8 rounded-lg text-gray-400 hover:text-rose-600 hover:bg-rose-50" onClick={() => handleDelete(client)}>
                                                             <Trash className="h-4 w-4" />
                                                         </Button>
                                                     </div>
@@ -280,41 +280,12 @@ export function ClientList({ initialClients }: { initialClients: any[] }) {
                 )}
 
                 {totalPages > 1 && (
-                    <div className="px-6 py-4 border-t border-gray-100 flex items-center justify-between gap-2">
-                        <Button
-                            disabled={currentPage === 1}
-                            onClick={() => setCurrentPage((prev) => prev - 1)}
-                            variant="outline"
-                            size="sm"
-                            className="h-9 rounded-xl gap-1 text-xs font-semibold"
-                        >
-                            <ArrowLeft className="h-3.5 w-3.5" /> Précédent
-                        </Button>
-                        <div className="flex items-center gap-1">
-                            {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                                <button
-                                    key={page}
-                                    onClick={() => setCurrentPage(page)}
-                                    className={`h-8 w-8 rounded-lg text-xs font-semibold transition-colors ${
-                                        currentPage === page
-                                            ? "bg-gray-900 text-white"
-                                            : "text-gray-500 hover:bg-gray-100"
-                                    }`}
-                                >
-                                    {page}
-                                </button>
-                            ))}
-                        </div>
-                        <Button
-                            disabled={currentPage === totalPages}
-                            onClick={() => setCurrentPage((prev) => prev + 1)}
-                            variant="outline"
-                            size="sm"
-                            className="h-9 rounded-xl gap-1 text-xs font-semibold"
-                        >
-                            Suivant <ArrowRight className="h-3.5 w-3.5" />
-                        </Button>
-                    </div>
+                    <Pagination
+                        currentPage={currentPage}
+                        totalPages={totalPages}
+                        onPageChange={setCurrentPage}
+                        className="px-4 sm:px-6 py-4 border-t border-gray-100"
+                    />
                 )}
             </div>
 

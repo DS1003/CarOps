@@ -19,6 +19,16 @@ interface BarChartProps {
     data: ChartDataItem[];
 }
 
+function formatCompactCFA(value: number): string {
+    if (value >= 1_000_000) {
+        return `${(value / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
+    }
+    if (value >= 1_000) {
+        return `${Math.round(value / 1_000)}k`;
+    }
+    return `${value}`;
+}
+
 function CustomTooltip({
     active,
     payload,
@@ -50,9 +60,9 @@ export function BarChart({ data }: BarChartProps) {
     }));
 
     return (
-        <div className="h-full flex flex-col">
+        <div className="h-full flex flex-col min-w-0">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-                <div>
+                <div className="min-w-0">
                     <h3 className="text-base sm:text-lg font-bold text-gray-900">
                         Revenus Mensuels
                     </h3>
@@ -61,11 +71,11 @@ export function BarChart({ data }: BarChartProps) {
                     </p>
                 </div>
 
-                <div className="flex items-center gap-1 bg-gray-100/80 p-1 rounded-xl border border-gray-200/60">
+                <div className="flex items-center gap-1 bg-gray-100/80 p-1 rounded-xl border border-gray-200/60 shrink-0">
                     <button
                         type="button"
                         onClick={() => setChartType("area")}
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                        className={`inline-flex items-center gap-1.5 px-3 min-h-[36px] sm:min-h-[32px] rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                             chartType === "area"
                                 ? "bg-white text-gray-900 shadow-xs"
                                 : "text-gray-500 hover:text-gray-800"
@@ -77,7 +87,7 @@ export function BarChart({ data }: BarChartProps) {
                     <button
                         type="button"
                         onClick={() => setChartType("bar")}
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                        className={`inline-flex items-center gap-1.5 px-3 min-h-[36px] sm:min-h-[32px] rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                             chartType === "bar"
                                 ? "bg-white text-gray-900 shadow-xs"
                                 : "text-gray-500 hover:text-gray-800"
@@ -89,12 +99,12 @@ export function BarChart({ data }: BarChartProps) {
                 </div>
             </div>
 
-            <div className="flex-1 min-h-[260px] w-full">
+            <div className="flex-1 h-[230px] sm:h-[260px] lg:h-[280px] min-w-0 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                     {chartType === "area" ? (
                         <AreaChart
                             data={formattedData}
-                            margin={{ top: 10, right: 8, left: -12, bottom: 0 }}
+                            margin={{ top: 10, right: 8, left: 0, bottom: 0 }}
                         >
                             <defs>
                                 <linearGradient id="revenueFill" x1="0" y1="0" x2="0" y2="1">
@@ -115,10 +125,11 @@ export function BarChart({ data }: BarChartProps) {
                                 dy={8}
                             />
                             <YAxis
+                                width={46}
                                 axisLine={false}
                                 tickLine={false}
                                 tick={{ fill: "#94A3B8", fontSize: 11, fontWeight: 500 }}
-                                tickFormatter={(v) => `${v} F`}
+                                tickFormatter={formatCompactCFA}
                             />
                             <Tooltip content={<CustomTooltip />} />
                             <Area
@@ -133,7 +144,7 @@ export function BarChart({ data }: BarChartProps) {
                     ) : (
                         <RechartsBarChart
                             data={formattedData}
-                            margin={{ top: 10, right: 8, left: -12, bottom: 0 }}
+                            margin={{ top: 10, right: 8, left: 0, bottom: 0 }}
                         >
                             <CartesianGrid
                                 strokeDasharray="3 3"
@@ -148,10 +159,11 @@ export function BarChart({ data }: BarChartProps) {
                                 dy={8}
                             />
                             <YAxis
+                                width={46}
                                 axisLine={false}
                                 tickLine={false}
                                 tick={{ fill: "#94A3B8", fontSize: 11, fontWeight: 500 }}
-                                tickFormatter={(v) => `${v} F`}
+                                tickFormatter={formatCompactCFA}
                             />
                             <Tooltip
                                 content={<CustomTooltip />}

@@ -19,7 +19,7 @@ export default function SecretaireLayout({ children }: { children: ReactNode }) 
             />
             <div className="flex flex-1 flex-col min-w-0 overflow-hidden">
                 <Header appName="RV 69" role="Secrétaire" onMenuClick={() => setMobileOpen(true)} />
-                <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+                <main className="flex-1 overflow-y-auto p-3.5 sm:p-5 lg:p-6 xl:p-8">
                     {children}
                 </main>
             </div>

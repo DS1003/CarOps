@@ -434,40 +434,45 @@ export function NewInvoiceForm({
                                                 {item.type === "product" ? "Produit" : item.type === "service" ? "Service" : "Personnalisé"}
                                             </div>
                                         </div>
-                                        <div className="flex items-center justify-between sm:justify-end gap-2.5">
-                                            <div className="flex items-center gap-1 bg-white border border-gray-200 rounded-lg px-1 py-0.5">
+                                        <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2">
+                                            <div className="flex items-center gap-1 bg-white border border-gray-200 rounded-xl px-1 py-0.5">
                                                 <button
                                                     type="button"
                                                     onClick={() => handleUpdateQty(idx, -1)}
-                                                    className="p-1 text-gray-500 hover:text-gray-900"
+                                                    aria-label="Diminuer la quantité"
+                                                    className="h-9 w-9 sm:h-7 sm:w-7 flex items-center justify-center text-gray-500 hover:text-gray-900 cursor-pointer"
                                                 >
-                                                    <Minus className="h-3 w-3" />
+                                                    <Minus className="h-3.5 w-3.5" />
                                                 </button>
                                                 <span className="text-xs font-bold w-5 text-center">{item.quantity}</span>
                                                 <button
                                                     type="button"
                                                     onClick={() => handleUpdateQty(idx, 1)}
-                                                    className="p-1 text-gray-500 hover:text-gray-900"
+                                                    aria-label="Augmenter la quantité"
+                                                    className="h-9 w-9 sm:h-7 sm:w-7 flex items-center justify-center text-gray-500 hover:text-gray-900 cursor-pointer"
                                                 >
-                                                    <Plus className="h-3 w-3" />
+                                                    <Plus className="h-3.5 w-3.5" />
                                                 </button>
                                             </div>
-                                            <Input
-                                                type="number"
-                                                min="0"
-                                                step="0.01"
-                                                value={item.price}
-                                                onChange={(e) => handleUpdatePrice(idx, e.target.value)}
-                                                className="w-24 h-8 text-xs font-bold text-right rounded-lg bg-white"
-                                            />
-                                            <span className="text-xs font-bold text-gray-500">F CFA</span>
-                                            <button
-                                                type="button"
-                                                onClick={() => handleRemoveItem(idx)}
-                                                className="text-gray-400 hover:text-rose-600 p-1"
-                                            >
-                                                <Trash className="h-4 w-4" />
-                                            </button>
+                                            <div className="flex items-center gap-1.5">
+                                                <Input
+                                                    type="number"
+                                                    min="0"
+                                                    step="0.01"
+                                                    value={item.price}
+                                                    onChange={(e) => handleUpdatePrice(idx, e.target.value)}
+                                                    className="w-24 h-9 sm:h-8 text-xs font-bold text-right rounded-lg bg-white"
+                                                />
+                                                <span className="text-xs font-bold text-gray-500">F CFA</span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleRemoveItem(idx)}
+                                                    aria-label="Retirer la ligne"
+                                                    className="h-9 w-9 sm:h-8 sm:w-8 flex items-center justify-center text-gray-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 cursor-pointer"
+                                                >
+                                                    <Trash className="h-4 w-4" />
+                                                </button>
+                                            </div>
                                         </div>
                                     </div>
                                 ))}
@@ -502,7 +507,7 @@ export function NewInvoiceForm({
                             {/* Payment status option */}
                             <div className="mt-5 pt-4 border-t border-gray-100 space-y-3">
                                 <label className="text-xs font-semibold text-gray-600">Statut de règlement</label>
-                                <div className="grid grid-cols-2 gap-2">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button
                                         type="button"
                                         onClick={() => setPaymentStatus("En attente")}
@@ -527,7 +532,7 @@ export function NewInvoiceForm({
                                     </button>
                                 </div>
                                 {paymentStatus === "Payée" && (
-                                    <div className="grid grid-cols-4 gap-2 pt-1">
+                                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
                                         {PAYMENT_METHODS.map((m) => (
                                             <button
                                                 key={m}

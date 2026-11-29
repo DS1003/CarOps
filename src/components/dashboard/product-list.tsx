@@ -116,7 +116,7 @@ export function ProductList({ initialProducts }: { initialProducts: any[] }) {
     };
 
     return (
-        <div className="space-y-6 p-4 sm:p-6 lg:p-8 max-w-[1600px] mx-auto">
+        <div className="space-y-6 max-w-[1600px] mx-auto">
             {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
@@ -302,18 +302,20 @@ export function ProductList({ initialProducts }: { initialProducts: any[] }) {
                                             <Button
                                                 variant="ghost"
                                                 size="icon"
+                                                aria-label="Modifier le produit"
                                                 onClick={() => openEdit(product)}
-                                                className="h-8 w-8 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg"
+                                                className="h-10 w-10 lg:h-8 lg:w-8 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg"
                                             >
-                                                <Edit className="h-3.5 w-3.5" />
+                                                <Edit className="h-4 w-4 lg:h-3.5 lg:w-3.5" />
                                             </Button>
                                             <Button
                                                 variant="ghost"
                                                 size="icon"
+                                                aria-label="Supprimer le produit"
                                                 onClick={() => handleDelete(product.id, product.name)}
-                                                className="h-8 w-8 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg"
+                                                className="h-10 w-10 lg:h-8 lg:w-8 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg"
                                             >
-                                                <Trash className="h-3.5 w-3.5" />
+                                                <Trash className="h-4 w-4 lg:h-3.5 lg:w-3.5" />
                                             </Button>
                                         </div>
                                     </div>
@@ -340,7 +342,8 @@ export function ProductList({ initialProducts }: { initialProducts: any[] }) {
                                         <Button
                                             variant="outline"
                                             size="sm"
-                                            className="flex-1 rounded-xl h-9 hover:bg-gray-50 font-bold"
+                                            aria-label="Diminuer le stock"
+                                            className="flex-1 rounded-xl h-11 lg:h-9 hover:bg-gray-50 font-bold"
                                             onClick={() => handleUpdateStock(product.id, product.stock, -1)}
                                         >
                                             -
@@ -348,7 +351,8 @@ export function ProductList({ initialProducts }: { initialProducts: any[] }) {
                                         <Button
                                             variant="outline"
                                             size="sm"
-                                            className="flex-1 rounded-xl h-9 hover:bg-gray-50 font-bold"
+                                            aria-label="Augmenter le stock"
+                                            className="flex-1 rounded-xl h-11 lg:h-9 hover:bg-gray-50 font-bold"
                                             onClick={() => handleUpdateStock(product.id, product.stock, 1)}
                                         >
                                             +

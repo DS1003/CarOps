@@ -253,28 +253,28 @@ export function AgendaClient() {
     }).length;
 
     return (
-        <div className="p-4 sm:p-6 lg:p-8 max-w-[1200px] mx-auto space-y-6">
+        <div className="max-w-[1200px] mx-auto space-y-6">
             {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div>
                     <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight flex items-center gap-3">
-                        <Calendar className="h-7 w-7 text-primary" />
-                        Agenda Entretien
+                        <Calendar className="h-7 w-7 text-primary shrink-0" />
+                        <span>Agenda Entretien</span>
                     </h1>
                     <p className="text-sm text-gray-500 mt-1">
                         Planifiez les rappels de vidange, révision et entretien pour chaque véhicule.
                     </p>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2.5">
                     {todayCount > 0 && (
                         <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">
-                            <Bell className="h-4 w-4" />
+                            <Bell className="h-4 w-4 shrink-0" />
                             {todayCount} rappel(s) aujourd&apos;hui
                         </div>
                     )}
                     <Button
                         onClick={() => setShowForm(!showForm)}
-                        className="h-10 px-4 rounded-xl bg-primary hover:bg-primary/90 text-white font-semibold gap-2"
+                        className="h-11 sm:h-10 px-4 rounded-xl bg-primary hover:bg-primary/90 text-white font-semibold gap-2 w-full sm:w-auto cursor-pointer"
                     >
                         <Plus className="h-4 w-4" /> Nouveau rappel
                     </Button>
@@ -371,15 +371,25 @@ export function AgendaClient() {
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Calendar */}
-                <div className="lg:col-span-2 bg-white rounded-2xl p-5 sm:p-6 border border-gray-200/80 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)]">
+                <div className="lg:col-span-2 bg-white rounded-2xl p-4 sm:p-6 border border-gray-200/80 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)]">
                     <div className="flex items-center justify-between mb-5">
-                        <button onClick={handlePrevMonth} className="p-2 rounded-xl hover:bg-gray-100 transition-colors">
+                        <button
+                            type="button"
+                            onClick={handlePrevMonth}
+                            aria-label="Mois précédent"
+                            className="h-11 w-11 sm:h-10 sm:w-10 flex items-center justify-center rounded-xl hover:bg-gray-100 active:bg-gray-200 transition-colors cursor-pointer"
+                        >
                             <ChevronLeft className="h-5 w-5 text-gray-600" />
                         </button>
-                        <h2 className="text-lg font-bold text-gray-900">
+                        <h2 className="text-base sm:text-lg font-bold text-gray-900">
                             {MONTHS_FR[currentMonth]} {currentYear}
                         </h2>
-                        <button onClick={handleNextMonth} className="p-2 rounded-xl hover:bg-gray-100 transition-colors">
+                        <button
+                            type="button"
+                            onClick={handleNextMonth}
+                            aria-label="Mois suivant"
+                            className="h-11 w-11 sm:h-10 sm:w-10 flex items-center justify-center rounded-xl hover:bg-gray-100 active:bg-gray-200 transition-colors cursor-pointer"
+                        >
                             <ChevronRight className="h-5 w-5 text-gray-600" />
                         </button>
                     </div>
@@ -394,7 +404,7 @@ export function AgendaClient() {
                     {/* Day Grid */}
                     <div className="grid grid-cols-7 gap-1">
                         {Array.from({ length: startOffset }, (_, i) => (
-                            <div key={`empty-${i}`} className="h-12 sm:h-16" />
+                            <div key={`empty-${i}`} className="h-11 sm:h-14 lg:h-16" />
                         ))}
                         {Array.from({ length: daysInMonth }, (_, i) => {
                             const day = i + 1;
@@ -405,8 +415,9 @@ export function AgendaClient() {
                             return (
                                 <button
                                     key={day}
+                                    type="button"
                                     onClick={() => setSelectedDay(isSelected ? null : day)}
-                                    className={`h-12 sm:h-16 rounded-xl text-sm font-semibold transition-all relative flex flex-col items-center justify-center gap-0.5 ${
+                                    className={`h-11 sm:h-14 lg:h-16 rounded-xl text-sm font-semibold transition-all relative flex flex-col items-center justify-center gap-0.5 cursor-pointer ${
                                         isSelected
                                             ? "bg-primary text-white shadow-sm"
                                             : isTodayCell
@@ -558,14 +569,14 @@ export function AgendaClient() {
                                     </div>
 
                                     {/* Actions */}
-                                    <div className="flex items-center gap-2 shrink-0">
+                                    <div className="flex flex-wrap items-center gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-gray-100">
                                         {reminder.status !== "Effectué" && hasEmail && (
                                             <Button
                                                 size="sm"
                                                 variant="outline"
                                                 onClick={() => handleSendEmail(reminder.id)}
                                                 disabled={actionLoading === reminder.id}
-                                                className="h-8 px-3 rounded-lg text-xs font-semibold gap-1.5 border-gray-200"
+                                                className="h-10 lg:h-9 px-3.5 rounded-xl text-xs font-semibold gap-1.5 border-gray-200 cursor-pointer"
                                                 title="Envoyer un email de rappel"
                                             >
                                                 <Envelope className="h-3.5 w-3.5" />
@@ -578,7 +589,7 @@ export function AgendaClient() {
                                                 variant="outline"
                                                 onClick={() => handleMarkDone(reminder.id)}
                                                 disabled={actionLoading === reminder.id}
-                                                className="h-8 px-3 rounded-lg text-xs font-semibold gap-1.5 border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+                                                className="h-10 lg:h-9 px-3.5 rounded-xl text-xs font-semibold gap-1.5 border-emerald-200 text-emerald-700 hover:bg-emerald-50 cursor-pointer"
                                                 title="Marquer comme effectué"
                                             >
                                                 <CheckCircle className="h-3.5 w-3.5" />
@@ -590,10 +601,11 @@ export function AgendaClient() {
                                             variant="outline"
                                             onClick={() => handleDelete(reminder.id)}
                                             disabled={actionLoading === reminder.id}
-                                            className="h-8 w-8 p-0 rounded-lg border-red-200 text-red-500 hover:bg-red-50"
+                                            aria-label="Supprimer le rappel"
+                                            className="h-10 w-10 lg:h-9 lg:w-9 p-0 rounded-xl border-red-200 text-red-500 hover:bg-red-50 cursor-pointer"
                                             title="Supprimer"
                                         >
-                                            <Trash className="h-3.5 w-3.5" />
+                                            <Trash className="h-4 w-4" />
                                         </Button>
                                     </div>
                                 </div>

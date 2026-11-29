@@ -622,7 +622,7 @@ function AuthCard() {
                                             : "Renvoyer le code"}
                                     </button>
                                 </div>
-                                <div className="grid grid-cols-6 gap-2">
+                                <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
                                     {otpDigits.map((digit, index) => (
                                         <input
                                             key={index}
@@ -638,7 +638,7 @@ function AuthCard() {
                                             onKeyDown={(e) => handleOtpKeyDown(index, e)}
                                             onPaste={handleOtpPaste}
                                             aria-label={`Chiffre ${index + 1} du code`}
-                                            className="h-12 w-full text-center text-lg font-bold rounded-xl border border-gray-200 bg-gray-50/80 text-gray-900 focus:bg-white focus:border-gray-900 focus:ring-2 focus:ring-gray-900/10 outline-none transition-all"
+                                            className="h-11 sm:h-12 w-full text-center text-base sm:text-lg font-bold rounded-xl border border-gray-200 bg-gray-50/80 text-gray-900 focus:bg-white focus:border-gray-900 focus:ring-2 focus:ring-gray-900/10 outline-none transition-all"
                                         />
                                     ))}
                                 </div>

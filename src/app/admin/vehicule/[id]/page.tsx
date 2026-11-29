@@ -15,7 +15,7 @@ export default async function VehicleDetailPage({ params }: { params: Promise<{ 
     const vehicle = result.data;
 
     return (
-        <div className="p-4 sm:p-6 lg:p-8 max-w-[1300px] mx-auto space-y-6">
+        <div className="max-w-[1300px] mx-auto space-y-6">
             <div className="flex items-center gap-3">
                 <Link href="/admin/vehicule">
                     <Button variant="outline" size="icon" className="h-10 w-10 rounded-xl border-gray-200">
@@ -91,22 +91,22 @@ export default async function VehicleDetailPage({ params }: { params: Promise<{ 
                                     <Link
                                         key={int.id}
                                         href={`/admin/intervention/${int.id}`}
-                                        className="px-6 py-4 flex items-center justify-between hover:bg-gray-50/70 transition-colors"
+                                        className="px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-gray-50/70 transition-colors"
                                     >
-                                        <div className="flex items-center gap-3.5">
-                                            <div className="h-10 w-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
+                                        <div className="flex items-center gap-3.5 min-w-0">
+                                            <div className="h-10 w-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
                                                 <ClipboardList className="h-5 w-5" />
                                             </div>
-                                            <div>
-                                                <div className="font-bold text-sm text-gray-900">{int.type}</div>
+                                            <div className="min-w-0">
+                                                <div className="font-bold text-sm text-gray-900 truncate">{int.type}</div>
                                                 <div className="text-xs text-gray-500">
                                                     {new Date(int.dateIn).toLocaleDateString("fr-FR")} • {int.status}
                                                 </div>
                                             </div>
                                         </div>
-                                        <div className="flex items-center gap-3">
-                                            <span className="text-sm font-bold text-gray-900">{Number(int.cost || 0).toLocaleString("fr-FR")} F CFA</span>
-                                            <ArrowRight className="h-4 w-4 text-gray-300" />
+                                        <div className="flex items-center justify-between sm:justify-end gap-3 pl-13 sm:pl-0">
+                                            <span className="text-sm font-bold text-gray-900 whitespace-nowrap">{Number(int.cost || 0).toLocaleString("fr-FR")} F CFA</span>
+                                            <ArrowRight className="h-4 w-4 text-gray-300 shrink-0" />
                                         </div>
                                     </Link>
                                 ))

@@ -44,7 +44,7 @@ export function ClientDetailView({ client }: { client: any }) {
     };
 
     return (
-        <div className="p-4 sm:p-6 lg:p-8 max-w-[1400px] mx-auto space-y-6">
+        <div className="max-w-[1400px] mx-auto space-y-6">
             {/* Header */}
             <div className="flex items-center gap-3">
                 <Link href="/admin/client">
@@ -148,21 +148,21 @@ export function ClientDetailView({ client }: { client: any }) {
                                     <Link
                                         key={v.id}
                                         href={`/admin/vehicule/${v.id}`}
-                                        className="px-6 py-4 flex items-center justify-between hover:bg-gray-50/70 transition-colors"
+                                        className="px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4 hover:bg-gray-50/70 transition-colors"
                                     >
-                                        <div className="flex items-center gap-3.5">
-                                            <div className="h-10 w-10 rounded-xl bg-gray-100 text-gray-500 flex items-center justify-center">
+                                        <div className="flex items-center gap-3.5 min-w-0">
+                                            <div className="h-10 w-10 rounded-xl bg-gray-100 text-gray-500 flex items-center justify-center shrink-0">
                                                 <Car className="h-5 w-5" />
                                             </div>
-                                            <div>
-                                                <div className="font-bold text-sm text-gray-900">
+                                            <div className="min-w-0">
+                                                <div className="font-bold text-sm text-gray-900 truncate">
                                                     {v.brand} {v.model}
                                                 </div>
                                                 <div className="text-xs font-semibold text-primary">{v.plate}</div>
                                             </div>
                                         </div>
-                                        <div className="flex items-center gap-3">
-                                            <div className="text-right">
+                                        <div className="flex items-center justify-between sm:justify-end gap-3 pl-13 sm:pl-0 shrink-0">
+                                            <div className="sm:text-right">
                                                 <div className="text-xs text-gray-500">
                                                     {v.year} • {v.color}
                                                 </div>
@@ -193,11 +193,11 @@ export function ClientDetailView({ client }: { client: any }) {
                                     <Link
                                         key={int.id}
                                         href={`/admin/intervention/${int.id}`}
-                                        className="px-6 py-4 flex items-center justify-between hover:bg-gray-50/70 transition-colors"
+                                        className="px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-gray-50/70 transition-colors"
                                     >
-                                        <div className="flex items-center gap-3.5">
+                                        <div className="flex items-center gap-3.5 min-w-0">
                                             <div
-                                                className={`h-10 w-10 rounded-xl flex items-center justify-center ${
+                                                className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 ${
                                                     int.status === "Terminé"
                                                         ? "bg-emerald-50 text-emerald-600"
                                                         : "bg-blue-50 text-blue-600"
@@ -205,18 +205,18 @@ export function ClientDetailView({ client }: { client: any }) {
                                             >
                                                 <ClipboardList className="h-5 w-5" />
                                             </div>
-                                            <div>
-                                                <div className="font-bold text-sm text-gray-900">{int.type}</div>
+                                            <div className="min-w-0">
+                                                <div className="font-bold text-sm text-gray-900 truncate">{int.type}</div>
                                                 <div className="text-xs text-gray-500">
                                                     {new Date(int.dateIn).toLocaleDateString("fr-FR")}
                                                 </div>
                                             </div>
                                         </div>
-                                        <div className="flex items-center gap-3">
-                                            <div className="text-right">
-                                                <div className="text-sm font-bold text-gray-900">{Number(int.cost || 0).toLocaleString("fr-FR")} F CFA</div>
+                                        <div className="flex items-center justify-between sm:justify-end gap-3 pl-13 sm:pl-0">
+                                            <div className="sm:text-right flex sm:block items-center gap-2">
+                                                <div className="text-sm font-bold text-gray-900 whitespace-nowrap">{Number(int.cost || 0).toLocaleString("fr-FR")} F CFA</div>
                                                 <span
-                                                    className={`text-[11px] font-semibold px-2 py-0.5 rounded-md ${
+                                                    className={`text-[11px] font-semibold px-2 py-0.5 rounded-md whitespace-nowrap ${
                                                         int.status === "Terminé"
                                                             ? "bg-emerald-50 text-emerald-700"
                                                             : "bg-blue-50 text-blue-700"
@@ -225,7 +225,7 @@ export function ClientDetailView({ client }: { client: any }) {
                                                     {int.status}
                                                 </span>
                                             </div>
-                                            <ArrowRight className="h-4 w-4 text-gray-300" />
+                                            <ArrowRight className="h-4 w-4 text-gray-300 shrink-0" />
                                         </div>
                                     </Link>
                                 ))

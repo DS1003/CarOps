@@ -33,8 +33,8 @@ export function DonutChart({ data }: DonutChartProps) {
     const total = data.reduce((acc, curr) => acc + curr.value, 0);
 
     return (
-        <div className="w-full flex flex-col">
-            <div className="relative h-[220px] w-full">
+        <div className="w-full flex flex-col min-w-0">
+            <div className="relative h-[200px] sm:h-[220px] w-full min-w-0">
                 <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
                         <Pie
@@ -43,8 +43,8 @@ export function DonutChart({ data }: DonutChartProps) {
                             nameKey="name"
                             cx="50%"
                             cy="50%"
-                            innerRadius={62}
-                            outerRadius={88}
+                            innerRadius="56%"
+                            outerRadius="82%"
                             paddingAngle={3}
                             cornerRadius={6}
                             stroke="none"
@@ -67,11 +67,11 @@ export function DonutChart({ data }: DonutChartProps) {
                 </div>
             </div>
 
-            <div className="mt-4 grid grid-cols-2 gap-2.5">
+            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2 gap-2">
                 {data.map((item, i) => (
                     <div
                         key={i}
-                        className="flex items-center justify-between gap-2 rounded-xl bg-gray-50/80 px-3 py-2 border border-gray-100"
+                        className="flex items-center justify-between gap-2 rounded-xl bg-gray-50/80 px-3 py-2 border border-gray-100 min-w-0"
                     >
                         <div className="flex items-center gap-2 min-w-0">
                             <span
@@ -82,7 +82,7 @@ export function DonutChart({ data }: DonutChartProps) {
                                 {item.name}
                             </span>
                         </div>
-                        <span className="text-xs font-bold text-gray-900 tabular-nums">
+                        <span className="text-xs font-bold text-gray-900 tabular-nums shrink-0">
                             {item.value}
                         </span>
                     </div>

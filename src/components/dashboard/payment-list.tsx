@@ -103,7 +103,7 @@ export function PaymentList({ initialPayments }: { initialPayments: any[] }) {
     };
 
     return (
-        <div className="space-y-6 p-4 sm:p-6 lg:p-8 max-w-[1400px] mx-auto">
+        <div className="space-y-6 max-w-[1400px] mx-auto">
             {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
@@ -240,8 +240,9 @@ export function PaymentList({ initialPayments }: { initialPayments: any[] }) {
                                                 variant="ghost"
                                                 size="icon"
                                                 onClick={() => handlePrintReceipt(inv)}
+                                                aria-label="Télécharger facture acquittée PDF"
                                                 title="Télécharger facture acquittée PDF"
-                                                className="h-8 w-8 rounded-lg text-gray-400 hover:text-gray-900"
+                                                className="h-10 w-10 rounded-xl text-gray-400 hover:text-gray-900"
                                             >
                                                 <Printer className="h-4 w-4" />
                                             </Button>
@@ -251,17 +252,17 @@ export function PaymentList({ initialPayments }: { initialPayments: any[] }) {
                             })}
                         </div>
 
-                        {/* Desktop Table */}
+                        {/* Tablet & Desktop Table */}
                         <div className="hidden md:block overflow-x-auto">
                             <table className="w-full border-collapse">
                                 <thead>
                                     <tr className="bg-gray-50/70 border-b border-gray-100">
-                                        <th className="py-4 px-6 text-left text-[11px] font-semibold uppercase text-gray-500 tracking-wider">Transaction</th>
-                                        <th className="py-4 px-6 text-left text-[11px] font-semibold uppercase text-gray-500 tracking-wider">Client</th>
-                                        <th className="py-4 px-6 text-left text-[11px] font-semibold uppercase text-gray-500 tracking-wider">Date</th>
-                                        <th className="py-4 px-6 text-left text-[11px] font-semibold uppercase text-gray-500 tracking-wider">Méthode</th>
-                                        <th className="py-4 px-6 text-right text-[11px] font-semibold uppercase text-gray-500 tracking-wider">Montant</th>
-                                        <th className="py-4 px-6 text-right text-[11px] font-semibold uppercase text-gray-500 tracking-wider">Reçu</th>
+                                        <th className="py-4 px-4 lg:px-6 text-left text-[11px] font-semibold uppercase text-gray-500 tracking-wider">Transaction</th>
+                                        <th className="py-4 px-4 lg:px-6 text-left text-[11px] font-semibold uppercase text-gray-500 tracking-wider">Client</th>
+                                        <th className="hidden lg:table-cell py-4 px-6 text-left text-[11px] font-semibold uppercase text-gray-500 tracking-wider">Date</th>
+                                        <th className="py-4 px-4 lg:px-6 text-left text-[11px] font-semibold uppercase text-gray-500 tracking-wider">Méthode</th>
+                                        <th className="py-4 px-4 lg:px-6 text-right text-[11px] font-semibold uppercase text-gray-500 tracking-wider">Montant</th>
+                                        <th className="py-4 px-4 lg:px-6 text-right text-[11px] font-semibold uppercase text-gray-500 tracking-wider">Reçu</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-gray-100">
@@ -269,18 +270,23 @@ export function PaymentList({ initialPayments }: { initialPayments: any[] }) {
                                         const code = inv.customId || inv.id;
                                         return (
                                             <tr key={inv.id} className="hover:bg-gray-50/60 transition-colors">
-                                                <td className="py-4 px-6">
+                                                <td className="py-4 px-4 lg:px-6 whitespace-nowrap">
                                                     <div className="flex items-center gap-3">
-                                                        <div className="h-9 w-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                                                        <div className="h-9 w-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
                                                             <Banknote className="h-4 w-4" />
                                                         </div>
-                                                        <span className="font-bold text-sm text-gray-900">{code}</span>
+                                                        <div>
+                                                            <span className="font-bold text-sm text-gray-900">{code}</span>
+                                                            <div className="lg:hidden text-[11px] text-gray-400">
+                                                                {new Date(inv.date).toLocaleDateString("fr-FR")}
+                                                            </div>
+                                                        </div>
                                                     </div>
                                                 </td>
-                                                <td className="py-4 px-6 text-sm font-semibold text-gray-900">
+                                                <td className="py-4 px-4 lg:px-6 text-sm font-semibold text-gray-900">
                                                     {inv.intervention?.client?.name}
                                                 </td>
-                                                <td className="py-4 px-6 text-xs font-medium text-gray-500">
+                                                <td className="hidden lg:table-cell py-4 px-6 text-xs font-medium text-gray-500 whitespace-nowrap">
                                                     <span className="inline-flex items-center gap-1.5">
                                                         <Calendar className="h-3.5 w-3.5 text-gray-400" />
                                                         {new Date(inv.date).toLocaleString("fr-FR", {
@@ -289,20 +295,21 @@ export function PaymentList({ initialPayments }: { initialPayments: any[] }) {
                                                         })}
                                                     </span>
                                                 </td>
-                                                <td className="py-4 px-6">
+                                                <td className="py-4 px-4 lg:px-6 whitespace-nowrap">
                                                     <PaymentMethodBadge method={inv.method} />
                                                 </td>
-                                                <td className="py-4 px-6 text-right text-base font-bold text-emerald-600">
+                                                <td className="py-4 px-4 lg:px-6 text-right text-sm lg:text-base font-bold text-emerald-600 tabular-nums whitespace-nowrap">
                                                     +{inv.amount.toLocaleString("fr-FR")} F CFA
                                                 </td>
-                                                <td className="py-4 px-6 text-right">
+                                                <td className="py-4 px-4 lg:px-6 text-right whitespace-nowrap">
                                                     <Button
                                                         type="button"
                                                         variant="ghost"
                                                         size="icon"
                                                         onClick={() => handlePrintReceipt(inv)}
+                                                        aria-label="Télécharger facture acquittée PDF"
                                                         title="Télécharger facture acquittée PDF"
-                                                        className="h-8 w-8 rounded-lg text-gray-400 hover:text-gray-900"
+                                                        className="h-10 w-10 lg:h-8 lg:w-8 rounded-lg text-gray-400 hover:text-gray-900"
                                                     >
                                                         <Printer className="h-4 w-4" />
                                                     </Button>

@@ -335,24 +335,24 @@ export function InvoiceList({
                                             </span>
                                             <span className="text-base font-bold text-gray-900">{inv.amount.toLocaleString("fr-FR")} F CFA</span>
                                         </div>
-                                        <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-50">
+                                        <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-gray-50">
                                             {inv.status !== "Payée" && (
                                                 <Button
                                                     size="sm"
                                                     variant="outline"
                                                     onClick={() => handleOpenPayModal(inv)}
-                                                    className="h-8 rounded-lg text-xs text-emerald-700 border-emerald-200 hover:bg-emerald-50 gap-1"
+                                                    className="h-10 rounded-xl text-xs text-emerald-700 border-emerald-200 hover:bg-emerald-50 gap-1"
                                                 >
                                                     <CheckCircle className="h-3.5 w-3.5" /> Encaisser
                                                 </Button>
                                             )}
-                                            <Button variant="ghost" size="sm" onClick={() => handlePrintPdf(inv)} className="h-8 rounded-lg text-xs gap-1">
+                                            <Button variant="ghost" size="sm" onClick={() => handlePrintPdf(inv)} className="h-10 rounded-xl text-xs gap-1">
                                                 <Printer className="h-3.5 w-3.5" /> PDF
                                             </Button>
                                             <Button
                                                 size="sm"
                                                 onClick={() => router.push(`/admin/intervention/${inv.interventionId}`)}
-                                                className="h-8 rounded-lg bg-gray-900 text-white text-xs gap-1"
+                                                className="h-10 rounded-xl bg-gray-900 text-white text-xs gap-1"
                                             >
                                                 Dossier <ArrowRight className="h-3.5 w-3.5" />
                                             </Button>
@@ -362,17 +362,17 @@ export function InvoiceList({
                             })}
                         </div>
 
-                        {/* Desktop Table */}
+                        {/* Tablet & Desktop Table */}
                         <div className="hidden md:block overflow-x-auto">
                             <table className="w-full border-collapse">
                                 <thead>
                                     <tr className="bg-gray-50/70 border-b border-gray-100">
-                                        <th className="px-6 py-4 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">Facture</th>
-                                        <th className="px-6 py-4 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">Client</th>
-                                        <th className="px-6 py-4 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">Date</th>
-                                        <th className="px-6 py-4 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">Montant</th>
-                                        <th className="px-6 py-4 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">Statut</th>
-                                        <th className="px-6 py-4 text-right text-[11px] font-semibold uppercase tracking-wider text-gray-500">Actions</th>
+                                        <th className="px-4 lg:px-6 py-4 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">Facture</th>
+                                        <th className="px-4 lg:px-6 py-4 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">Client</th>
+                                        <th className="hidden lg:table-cell px-6 py-4 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">Date</th>
+                                        <th className="px-4 lg:px-6 py-4 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">Montant</th>
+                                        <th className="px-4 lg:px-6 py-4 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">Statut</th>
+                                        <th className="px-4 lg:px-6 py-4 text-right text-[11px] font-semibold uppercase tracking-wider text-gray-500">Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-gray-100">
@@ -380,23 +380,28 @@ export function InvoiceList({
                                         const code = inv.customId || inv.id;
                                         return (
                                             <tr key={inv.id} className="group hover:bg-gray-50/60 transition-colors">
-                                                <td className="px-6 py-4 font-bold text-sm text-gray-900">{code}</td>
-                                                <td className="px-6 py-4">
+                                                <td className="px-4 lg:px-6 py-4 whitespace-nowrap">
+                                                    <div className="font-bold text-sm text-gray-900">{code}</div>
+                                                    <div className="lg:hidden text-[11px] text-gray-400">
+                                                        {new Date(inv.date).toLocaleDateString("fr-FR")}
+                                                    </div>
+                                                </td>
+                                                <td className="px-4 lg:px-6 py-4">
                                                     <div className="text-sm font-semibold text-gray-900">{inv.intervention?.client?.name}</div>
                                                     <div className="text-xs text-gray-400">
                                                         {inv.intervention?.vehicle?.brand} {inv.intervention?.vehicle?.model}
                                                     </div>
                                                 </td>
-                                                <td className="px-6 py-4 text-xs font-medium text-gray-500">
+                                                <td className="hidden lg:table-cell px-6 py-4 text-xs font-medium text-gray-500 whitespace-nowrap">
                                                     {new Date(inv.date).toLocaleString("fr-FR", {
                                                         dateStyle: "short",
                                                         timeStyle: "short",
                                                     })}
                                                 </td>
-                                                <td className="px-6 py-4 text-sm font-bold text-gray-900">
+                                                <td className="px-4 lg:px-6 py-4 text-sm font-bold text-gray-900 tabular-nums whitespace-nowrap">
                                                     {inv.amount.toLocaleString("fr-FR")} F CFA
                                                 </td>
-                                                <td className="px-6 py-4">
+                                                <td className="px-4 lg:px-6 py-4 whitespace-nowrap">
                                                     <span
                                                         className={`inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-semibold border ${STATUS_STYLE[inv.status] || "bg-gray-50 text-gray-700 border-gray-200"
                                                             }`}
@@ -404,14 +409,14 @@ export function InvoiceList({
                                                         {inv.status}
                                                     </span>
                                                 </td>
-                                                <td className="px-6 py-4 text-right">
+                                                <td className="px-4 lg:px-6 py-4 text-right whitespace-nowrap">
                                                     <div className="flex justify-end items-center gap-1.5">
                                                         {inv.status !== "Payée" && (
                                                             <Button
                                                                 size="sm"
                                                                 variant="outline"
                                                                 onClick={() => handleOpenPayModal(inv)}
-                                                                className="h-8 px-2.5 rounded-lg text-xs font-semibold text-emerald-700 border-emerald-200 hover:bg-emerald-50 gap-1"
+                                                                className="h-9 lg:h-8 px-2.5 rounded-lg text-xs font-semibold text-emerald-700 border-emerald-200 hover:bg-emerald-50 gap-1"
                                                             >
                                                                 <CheckCircle className="h-3.5 w-3.5" /> Encaisser
                                                             </Button>
@@ -421,14 +426,15 @@ export function InvoiceList({
                                                             size="icon"
                                                             onClick={() => handlePrintPdf(inv)}
                                                             title="Télécharger PDF"
-                                                            className="h-8 w-8 rounded-lg text-gray-400 hover:text-gray-900"
+                                                            aria-label="Télécharger PDF"
+                                                            className="h-10 w-10 lg:h-8 lg:w-8 rounded-lg text-gray-400 hover:text-gray-900"
                                                         >
                                                             <Printer className="h-4 w-4" />
                                                         </Button>
                                                         <Button
                                                             size="sm"
                                                             onClick={() => router.push(`/admin/intervention/${inv.interventionId}`)}
-                                                            className="h-8 px-3 rounded-lg bg-gray-900 hover:bg-black text-white text-xs font-semibold"
+                                                            className="h-9 lg:h-8 px-3 rounded-lg bg-gray-900 hover:bg-black text-white text-xs font-semibold"
                                                         >
                                                             Détails
                                                         </Button>

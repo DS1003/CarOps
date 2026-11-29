@@ -48,21 +48,21 @@ export default async function ReceptionDashboard() {
                         Gestion des entrées, sorties et rendez-vous du jour.
                     </p>
                 </div>
-                <div className="flex flex-wrap gap-2.5">
-                    <Link href="/reception/client/nouveau">
-                        <Button className="bg-primary hover:bg-primary/90 text-white gap-2 h-10 px-4 rounded-xl text-xs font-semibold shadow-xs cursor-pointer">
+                <div className="grid grid-cols-1 sm:grid-cols-3 lg:flex lg:flex-wrap gap-2.5">
+                    <Link href="/reception/client/nouveau" className="w-full sm:w-auto">
+                        <Button className="w-full sm:w-auto bg-primary hover:bg-primary/90 text-white gap-2 h-11 sm:h-10 px-4 rounded-xl text-xs font-semibold shadow-xs cursor-pointer">
                             <Plus className="h-4 w-4" /> Nouveau Client
                         </Button>
                     </Link>
-                    <Link href="/reception/vehicule/nouveau">
-                        <Button className="bg-gray-900 hover:bg-gray-800 text-white gap-2 h-10 px-4 rounded-xl text-xs font-semibold shadow-xs cursor-pointer">
+                    <Link href="/reception/vehicule/nouveau" className="w-full sm:w-auto">
+                        <Button className="w-full sm:w-auto bg-gray-900 hover:bg-gray-800 text-white gap-2 h-11 sm:h-10 px-4 rounded-xl text-xs font-semibold shadow-xs cursor-pointer">
                             <Car className="h-4 w-4" /> Entrée Véhicule
                         </Button>
                     </Link>
-                    <Link href="/reception/intervention/nouveau">
+                    <Link href="/reception/intervention/nouveau" className="w-full sm:w-auto">
                         <Button
                             variant="outline"
-                            className="bg-white hover:bg-gray-50 text-gray-800 border-gray-200 gap-2 h-10 px-4 rounded-xl text-xs font-semibold shadow-xs cursor-pointer"
+                            className="w-full sm:w-auto bg-white hover:bg-gray-50 text-gray-800 border-gray-200 gap-2 h-11 sm:h-10 px-4 rounded-xl text-xs font-semibold shadow-xs cursor-pointer"
                         >
                             <Settings2 className="h-4 w-4 text-primary" /> Intervention
                         </Button>

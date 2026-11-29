@@ -109,7 +109,7 @@ export function ProfileView({ initialProfile }: { initialProfile: ProfileData })
     };
 
     return (
-        <div className="p-4 sm:p-6 lg:p-8 max-w-[1100px] mx-auto space-y-6">
+        <div className="max-w-[1100px] mx-auto space-y-6">
             <div>
                 <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">Mon Profil</h1>
                 <p className="text-sm text-gray-500 mt-1">
