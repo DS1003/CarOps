@@ -211,7 +211,7 @@ export function SecretaireDashboardView({ data }: SecretaireDashboardViewProps) 
             </div>
 
             {/* Quick Action Strip */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="grid grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-4 gap-3">
                 <Link
                     href="/secretaire/facture"
                     className="bg-white p-3.5 rounded-2xl border border-gray-200/80 hover:border-primary/40 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)] flex items-center gap-3 transition-all"
@@ -303,7 +303,7 @@ export function SecretaireDashboardView({ data }: SecretaireDashboardViewProps) 
                             </div>
                         </div>
 
-                        <div className="bg-white rounded-2xl border border-gray-200/80 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)] overflow-x-auto">
+                        <div className="bg-white rounded-2xl border border-gray-200/80 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)] overflow-hidden">
                             {filteredPending.length === 0 ? (
                                 <div className="p-10 text-center space-y-2">
                                     <CheckCircle className="h-9 w-9 text-emerald-500 mx-auto" />
@@ -319,49 +319,22 @@ export function SecretaireDashboardView({ data }: SecretaireDashboardViewProps) 
                                     )}
                                 </div>
                             ) : (
-                                <table className="w-full min-w-[560px]">
-                                    <thead>
-                                        <tr className="bg-gray-50/70 border-b border-gray-100">
-                                            <th className="px-5 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">
-                                                Client & Facture
-                                            </th>
-                                            <th className="px-5 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">
-                                                Date
-                                            </th>
-                                            <th className="px-5 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">
-                                                Statut
-                                            </th>
-                                            <th className="px-5 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">
-                                                Montant
-                                            </th>
-                                            <th className="px-5 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-gray-500">
-                                                Actions
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-gray-100">
+                                <>
+                                    {/* Mobile Cards (< 768px) */}
+                                    <div className="divide-y divide-gray-100 md:hidden">
                                         {filteredPending.map((inv) => (
-                                            <tr
-                                                key={inv.id}
-                                                className="hover:bg-gray-50/60 transition-colors"
-                                            >
-                                                <td className="px-5 py-3.5">
-                                                    <div className="font-semibold text-sm text-gray-900">
-                                                        {inv.clientName}
+                                            <div key={inv.id} className="p-4 space-y-3">
+                                                <div className="flex items-start justify-between gap-2">
+                                                    <div className="min-w-0">
+                                                        <div className="font-bold text-sm text-gray-900 truncate">
+                                                            {inv.clientName}
+                                                        </div>
+                                                        <div className="text-xs text-gray-500 truncate">
+                                                            {inv.customId} • {inv.vehicleLabel}
+                                                        </div>
                                                     </div>
-                                                    <div className="text-[11px] text-gray-400 font-medium">
-                                                        {inv.customId} • {inv.vehicleLabel}
-                                                    </div>
-                                                </td>
-                                                <td className="px-5 py-3.5 text-xs text-gray-500 font-medium">
-                                                    {new Date(inv.date).toLocaleString("fr-FR", {
-                                                        dateStyle: "short",
-                                                        timeStyle: "short",
-                                                    })}
-                                                </td>
-                                                <td className="px-5 py-3.5">
                                                     <span
-                                                        className={`inline-flex px-2 py-0.5 rounded-md text-[11px] font-semibold border ${
+                                                        className={`inline-flex px-2 py-0.5 rounded-md text-[11px] font-semibold border shrink-0 ${
                                                             inv.status === "En retard"
                                                                 ? "bg-rose-50 text-rose-700 border-rose-200"
                                                                 : "bg-amber-50 text-amber-700 border-amber-200"
@@ -369,30 +342,119 @@ export function SecretaireDashboardView({ data }: SecretaireDashboardViewProps) 
                                                     >
                                                         {inv.status}
                                                     </span>
-                                                </td>
-                                                <td className="px-5 py-3.5 text-sm font-bold text-gray-900 tabular-nums">
-                                                    {inv.amount.toLocaleString("fr-FR")} F CFA
-                                                </td>
-                                                <td className="px-5 py-3.5 text-right">
-                                                    <div className="flex justify-end items-center gap-1.5">
-                                                        <InvoicePrintButton invoice={inv} />
-                                                        <Button
-                                                            type="button"
-                                                            onClick={() => {
-                                                                setPayingInvoice(inv);
-                                                                setPayMethod("CB");
-                                                                setPayDate(getDefaultDateTimeLocal());
-                                                            }}
-                                                            className="h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
-                                                        >
-                                                            Encaisser
-                                                        </Button>
-                                                    </div>
-                                                </td>
-                                            </tr>
+                                                </div>
+
+                                                <div className="flex items-center justify-between text-xs text-gray-500">
+                                                    <span>
+                                                        {new Date(inv.date).toLocaleString("fr-FR", {
+                                                            dateStyle: "short",
+                                                            timeStyle: "short",
+                                                        })}
+                                                    </span>
+                                                    <span className="text-base font-bold text-gray-900 tabular-nums">
+                                                        {inv.amount.toLocaleString("fr-FR")} F CFA
+                                                    </span>
+                                                </div>
+
+                                                <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+                                                    <InvoicePrintButton invoice={inv} />
+                                                    <Button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            setPayingInvoice(inv);
+                                                            setPayMethod("CB");
+                                                            setPayDate(getDefaultDateTimeLocal());
+                                                        }}
+                                                        className="h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
+                                                    >
+                                                        Encaisser
+                                                    </Button>
+                                                </div>
+                                            </div>
                                         ))}
-                                    </tbody>
-                                </table>
+                                    </div>
+
+                                    {/* Tablet & Desktop Table (>= 768px) */}
+                                    <div className="hidden md:block overflow-x-auto">
+                                        <table className="w-full">
+                                            <thead>
+                                                <tr className="bg-gray-50/70 border-b border-gray-100">
+                                                    <th className="px-4 lg:px-5 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">
+                                                        Client & Facture
+                                                    </th>
+                                                    <th className="hidden lg:table-cell px-5 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">
+                                                        Date
+                                                    </th>
+                                                    <th className="px-4 lg:px-5 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">
+                                                        Statut
+                                                    </th>
+                                                    <th className="px-4 lg:px-5 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">
+                                                        Montant
+                                                    </th>
+                                                    <th className="px-4 lg:px-5 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-gray-500">
+                                                        Actions
+                                                    </th>
+                                                </tr>
+                                            </thead>
+                                            <tbody className="divide-y divide-gray-100">
+                                                {filteredPending.map((inv) => (
+                                                    <tr
+                                                        key={inv.id}
+                                                        className="hover:bg-gray-50/60 transition-colors"
+                                                    >
+                                                        <td className="px-4 lg:px-5 py-3.5">
+                                                            <div className="font-semibold text-sm text-gray-900">
+                                                                {inv.clientName}
+                                                            </div>
+                                                            <div className="text-[11px] text-gray-400 font-medium">
+                                                                {inv.customId} • {inv.vehicleLabel}
+                                                                <span className="lg:hidden">
+                                                                    {" "}• {new Date(inv.date).toLocaleDateString("fr-FR")}
+                                                                </span>
+                                                            </div>
+                                                        </td>
+                                                        <td className="hidden lg:table-cell px-5 py-3.5 text-xs text-gray-500 font-medium whitespace-nowrap">
+                                                            {new Date(inv.date).toLocaleString("fr-FR", {
+                                                                dateStyle: "short",
+                                                                timeStyle: "short",
+                                                            })}
+                                                        </td>
+                                                        <td className="px-4 lg:px-5 py-3.5 whitespace-nowrap">
+                                                            <span
+                                                                className={`inline-flex px-2 py-0.5 rounded-md text-[11px] font-semibold border ${
+                                                                    inv.status === "En retard"
+                                                                        ? "bg-rose-50 text-rose-700 border-rose-200"
+                                                                        : "bg-amber-50 text-amber-700 border-amber-200"
+                                                                }`}
+                                                            >
+                                                                {inv.status}
+                                                            </span>
+                                                        </td>
+                                                        <td className="px-4 lg:px-5 py-3.5 text-sm font-bold text-gray-900 tabular-nums whitespace-nowrap">
+                                                            {inv.amount.toLocaleString("fr-FR")} F CFA
+                                                        </td>
+                                                        <td className="px-4 lg:px-5 py-3.5 text-right whitespace-nowrap">
+                                                            <div className="flex justify-end items-center gap-1.5">
+                                                                <InvoicePrintButton invoice={inv} />
+                                                                <Button
+                                                                    type="button"
+                                                                    onClick={() => {
+                                                                        setPayingInvoice(inv);
+                                                                        setPayMethod("CB");
+                                                                        setPayDate(getDefaultDateTimeLocal());
+                                                                    }}
+                                                                    className="h-9 lg:h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
+                                                                >
+                                                                    Encaisser
+                                                                </Button>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </>
                             )}
                         </div>
                     </div>

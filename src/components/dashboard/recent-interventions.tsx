@@ -175,35 +175,36 @@ export function RecentInterventions({ interventions }: RecentInterventionsProps)
                 </div>
             </div>
 
-            {/* Desktop Table View */}
+            {/* Desktop & Tablet Table View */}
             <div className="hidden md:block overflow-x-auto">
-                <table className="w-full border-collapse min-w-[760px]">
+                <table className="w-full border-collapse">
                     <thead className="bg-gray-50/70 border-b border-gray-100">
                         <tr>
-                            <th className="pl-6 pr-3 py-3 text-left w-10">
+                            <th className="pl-4 lg:pl-6 pr-2 lg:pr-3 py-3 text-left w-10">
                                 <input
                                     type="checkbox"
                                     checked={selectAll}
                                     onChange={toggleSelectAll}
+                                    aria-label="Tout sélectionner"
                                     className="rounded border-gray-300 text-primary focus:ring-primary/20 h-4 w-4 cursor-pointer"
                                 />
                             </th>
-                            <th className="px-4 py-3 text-left text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
+                            <th className="px-3 lg:px-4 py-3 text-left text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
                                 Client / Dossier
                             </th>
-                            <th className="px-4 py-3 text-left text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
+                            <th className="px-3 lg:px-4 py-3 text-left text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
                                 Véhicule
                             </th>
-                            <th className="px-4 py-3 text-left text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
+                            <th className="hidden lg:table-cell px-4 py-3 text-left text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
                                 Entrée
                             </th>
-                            <th className="px-4 py-3 text-left text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
+                            <th className="px-3 lg:px-4 py-3 text-left text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
                                 Montant
                             </th>
-                            <th className="px-4 py-3 text-left text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
+                            <th className="px-3 lg:px-4 py-3 text-left text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
                                 Statut
                             </th>
-                            <th className="px-6 py-3 text-right text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
+                            <th className="px-4 lg:px-6 py-3 text-right text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
                                 Actions
                             </th>
                         </tr>
@@ -223,17 +224,18 @@ export function RecentInterventions({ interventions }: RecentInterventionsProps)
                                     className="hover:bg-gray-50/70 transition-colors group cursor-pointer"
                                 >
                                     <td
-                                        className="pl-6 pr-3 py-3.5"
+                                        className="pl-4 lg:pl-6 pr-2 lg:pr-3 py-3.5"
                                         onClick={(e) => e.stopPropagation()}
                                     >
                                         <input
                                             type="checkbox"
                                             checked={selectedIds.includes(item.id)}
                                             onChange={() => toggleSelection(item.id)}
+                                            aria-label={`Sélectionner ${item.client}`}
                                             className="rounded border-gray-300 text-primary focus:ring-primary/20 h-4 w-4 cursor-pointer"
                                         />
                                     </td>
-                                    <td className="px-4 py-3.5">
+                                    <td className="px-3 lg:px-4 py-3.5">
                                         <div className="flex items-center gap-3">
                                             <div
                                                 className={`h-9 w-9 flex items-center justify-center rounded-xl text-xs font-bold shrink-0 ${getAvatarColor(index)}`}
@@ -244,54 +246,60 @@ export function RecentInterventions({ interventions }: RecentInterventionsProps)
                                                     .join("")
                                                     .slice(0, 2)}
                                             </div>
-                                            <div>
-                                                <div className="text-sm font-semibold text-gray-900">
+                                            <div className="min-w-0">
+                                                <div className="text-sm font-semibold text-gray-900 truncate">
                                                     {item.client}
                                                 </div>
                                                 <div className="text-[11px] text-gray-400 font-medium">
                                                     {item.customId}
+                                                    <span className="lg:hidden">
+                                                        {" "}• {new Date(item.date).toLocaleDateString("fr-FR")}
+                                                    </span>
                                                 </div>
                                             </div>
                                         </div>
                                     </td>
-                                    <td className="px-4 py-3.5 text-sm font-medium text-gray-700">
+                                    <td className="px-3 lg:px-4 py-3.5 text-sm font-medium text-gray-700">
                                         {item.vehicle}
                                     </td>
-                                    <td className="px-4 py-3.5 text-xs text-gray-500 font-medium">
+                                    <td className="hidden lg:table-cell px-4 py-3.5 text-xs text-gray-500 font-medium whitespace-nowrap">
                                         {new Date(item.date).toLocaleDateString("fr-FR")}
                                     </td>
-                                    <td className="px-4 py-3.5 text-sm font-bold text-gray-900 tabular-nums">
+                                    <td className="px-3 lg:px-4 py-3.5 text-sm font-bold text-gray-900 tabular-nums whitespace-nowrap">
                                         {item.cost.toLocaleString("fr-FR")} F CFA
                                     </td>
-                                    <td className="px-4 py-3.5">
+                                    <td className="px-3 lg:px-4 py-3.5 whitespace-nowrap">
                                         <StatusBadge status={item.status} />
                                     </td>
                                     <td
-                                        className="px-6 py-3.5 text-right"
+                                        className="px-4 lg:px-6 py-3.5 text-right"
                                         onClick={(e) => e.stopPropagation()}
                                     >
                                         <div className="flex justify-end gap-1">
                                             <button
                                                 type="button"
                                                 onClick={() => router.push(`/admin/intervention/${item.id}`)}
-                                                className="p-2 rounded-lg text-gray-400 hover:text-gray-900 hover:bg-gray-100 transition-colors"
+                                                className="h-10 w-10 lg:h-8 lg:w-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-900 hover:bg-gray-100 transition-colors cursor-pointer"
                                                 title="Voir"
+                                                aria-label="Voir l'intervention"
                                             >
                                                 <Eye className="h-4 w-4" />
                                             </button>
                                             <button
                                                 type="button"
                                                 onClick={() => router.push(`/admin/intervention/${item.id}`)}
-                                                className="p-2 rounded-lg text-gray-400 hover:text-amber-600 hover:bg-amber-50 transition-colors"
+                                                className="h-10 w-10 lg:h-8 lg:w-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-amber-600 hover:bg-amber-50 transition-colors cursor-pointer"
                                                 title="Éditer"
+                                                aria-label="Éditer l'intervention"
                                             >
                                                 <Edit className="h-4 w-4" />
                                             </button>
                                             <button
                                                 type="button"
                                                 onClick={() => handleDelete(item.id)}
-                                                className="p-2 rounded-lg text-gray-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                                                className="h-10 w-10 lg:h-8 lg:w-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
                                                 title="Supprimer"
+                                                aria-label="Supprimer l'intervention"
                                             >
                                                 <Trash className="h-4 w-4" />
                                             </button>
@@ -318,7 +326,7 @@ export function RecentInterventions({ interventions }: RecentInterventionsProps)
                             className="p-4 hover:bg-gray-50/50 transition-colors cursor-pointer"
                         >
                             <div className="flex items-start justify-between gap-3">
-                                <div className="flex items-center gap-3">
+                                <div className="flex items-center gap-3 min-w-0">
                                     <div
                                         className={`h-10 w-10 flex items-center justify-center rounded-xl text-xs font-bold shrink-0 ${getAvatarColor(index)}`}
                                     >
@@ -328,8 +336,8 @@ export function RecentInterventions({ interventions }: RecentInterventionsProps)
                                             .join("")
                                             .slice(0, 2)}
                                     </div>
-                                    <div>
-                                        <p className="text-sm font-semibold text-gray-900">
+                                    <div className="min-w-0">
+                                        <p className="text-sm font-semibold text-gray-900 truncate">
                                             {item.client}
                                         </p>
                                         <p className="text-[11px] text-gray-400 font-medium">
@@ -343,30 +351,31 @@ export function RecentInterventions({ interventions }: RecentInterventionsProps)
                                         <button
                                             type="button"
                                             onClick={(e) => e.stopPropagation()}
-                                            className="p-1.5 text-gray-400 hover:text-gray-700 rounded-lg"
+                                            aria-label="Options"
+                                            className="h-10 w-10 flex items-center justify-center text-gray-400 hover:text-gray-700 rounded-xl hover:bg-gray-100 shrink-0"
                                         >
                                             <MoreH className="h-5 w-5" />
                                         </button>
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent
                                         align="end"
-                                        className="rounded-xl border-gray-200 shadow-lg p-1.5 min-w-[150px] bg-white z-50"
+                                        className="rounded-xl border-gray-200 shadow-lg p-1.5 min-w-[160px] bg-white z-50"
                                     >
                                         <DropdownMenuItem
                                             onClick={() => router.push(`/admin/intervention/${item.id}`)}
-                                            className="gap-2 text-xs font-medium p-2 rounded-lg cursor-pointer"
+                                            className="gap-2 text-xs font-medium rounded-lg cursor-pointer"
                                         >
                                             <Eye className="h-4 w-4 text-gray-400" /> Voir détails
                                         </DropdownMenuItem>
                                         <DropdownMenuItem
                                             onClick={() => router.push(`/admin/intervention/${item.id}`)}
-                                            className="gap-2 text-xs font-medium p-2 rounded-lg cursor-pointer"
+                                            className="gap-2 text-xs font-medium rounded-lg cursor-pointer"
                                         >
                                             <Edit className="h-4 w-4 text-gray-400" /> Modifier
                                         </DropdownMenuItem>
                                         <DropdownMenuItem
                                             onClick={() => handleDelete(item.id)}
-                                            className="gap-2 text-xs font-medium p-2 rounded-lg cursor-pointer text-rose-600"
+                                            className="gap-2 text-xs font-medium rounded-lg cursor-pointer text-rose-600"
                                         >
                                             <Trash className="h-4 w-4" /> Supprimer
                                         </DropdownMenuItem>
@@ -374,12 +383,12 @@ export function RecentInterventions({ interventions }: RecentInterventionsProps)
                                 </DropdownMenu>
                             </div>
 
-                            <div className="mt-3 flex items-center justify-between gap-2 pl-13">
-                                <div className="flex items-center gap-1.5 text-xs text-gray-600 font-medium">
-                                    <Car className="h-3.5 w-3.5 text-gray-400" />
-                                    <span>{item.vehicle}</span>
+                            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 sm:pl-13">
+                                <div className="flex items-center gap-1.5 text-xs text-gray-600 font-medium min-w-0">
+                                    <Car className="h-3.5 w-3.5 text-gray-400 shrink-0" />
+                                    <span className="truncate">{item.vehicle}</span>
                                 </div>
-                                <div className="flex items-center gap-2.5">
+                                <div className="flex items-center gap-2.5 shrink-0">
                                     <StatusBadge status={item.status} />
                                     <span className="text-sm font-bold text-gray-900 tabular-nums">
                                         {item.cost.toLocaleString("fr-FR")} F CFA

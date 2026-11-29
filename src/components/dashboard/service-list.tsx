@@ -255,16 +255,18 @@ export function ServiceList({ initialServices }: { initialServices: any[] }) {
                                         <Button
                                             variant="ghost"
                                             size="icon"
+                                            aria-label="Modifier le service"
                                             onClick={() => openEdit(service)}
-                                            className="h-8 w-8 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg"
+                                            className="h-10 w-10 lg:h-8 lg:w-8 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg"
                                         >
                                             <Edit className="h-4 w-4" />
                                         </Button>
                                         <Button
                                             variant="ghost"
                                             size="icon"
+                                            aria-label="Supprimer le service"
                                             onClick={() => handleDelete(service.id, service.name)}
-                                            className="h-8 w-8 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg"
+                                            className="h-10 w-10 lg:h-8 lg:w-8 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg"
                                         >
                                             <Trash className="h-4 w-4" />
                                         </Button>

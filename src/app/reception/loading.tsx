@@ -1,20 +1,20 @@
 export default function Loading() {
     return (
-        <div className="p-8 space-y-8 animate-pulse">
-            <div className="flex justify-between items-center">
-                <div className="space-y-2">
-                    <div className="h-8 w-64 bg-gray-200 rounded-xl" />
-                    <div className="h-4 w-96 bg-gray-100 rounded-lg" />
+        <div className="max-w-[1600px] mx-auto space-y-6 animate-pulse">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="space-y-2 max-w-full">
+                    <div className="h-8 w-52 sm:w-64 max-w-full bg-gray-200 rounded-xl" />
+                    <div className="h-4 w-72 sm:w-96 max-w-full bg-gray-100 rounded-lg" />
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
                 {[1, 2, 3, 4].map((i) => (
-                    <div key={i} className="h-32 bg-gray-50 rounded-[2rem] border border-gray-100" />
+                    <div key={i} className="h-32 bg-white rounded-2xl border border-gray-200/80" />
                 ))}
             </div>
 
-            <div className="h-[500px] bg-white rounded-[3rem] border border-gray-100" />
+            <div className="h-[420px] bg-white rounded-2xl border border-gray-200/80" />
         </div>
     );
 }

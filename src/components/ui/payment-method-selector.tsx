@@ -151,7 +151,7 @@ export function PaymentMethodSelector({
                         type="button"
                         onClick={() => onChange(m.id)}
                         className={cn(
-                            "flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-all cursor-pointer",
+                            "flex items-center gap-2.5 p-2.5 min-h-[48px] rounded-xl border text-left transition-all cursor-pointer",
                             isSelected
                                 ? "bg-gray-900 text-white border-gray-900 shadow-xs"
                                 : "bg-gray-50/70 text-gray-700 border-gray-200 hover:bg-white hover:border-gray-300"

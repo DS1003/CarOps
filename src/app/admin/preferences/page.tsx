@@ -132,7 +132,7 @@ export default function PreferencesPage() {
     );
 
     return (
-        <div className="p-4 sm:p-6 lg:p-8 max-w-[1150px] mx-auto space-y-6">
+        <div className="max-w-[1150px] mx-auto space-y-6">
             <div>
                 <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">Préférences</h1>
                 <p className="text-sm text-gray-500 mt-1">

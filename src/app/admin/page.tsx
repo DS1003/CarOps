@@ -102,7 +102,7 @@ export default async function AdminDashboard({
             </div>
 
             {/* Live Operational Strip */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
                 <Link
                     href="/admin/intervention"
                     className="bg-white p-4 rounded-2xl border border-gray-200/80 hover:border-blue-300 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)] flex items-center gap-3.5 transition-all"
@@ -166,11 +166,11 @@ export default async function AdminDashboard({
 
             {/* Charts */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-                <div className="lg:col-span-2 bg-white rounded-2xl shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)] border border-gray-200/80 p-5 sm:p-6">
+                <div className="lg:col-span-2 min-w-0 bg-white rounded-2xl shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)] border border-gray-200/80 p-4 sm:p-6">
                     <BarChart data={barChartData} />
                 </div>
 
-                <div className="bg-white rounded-2xl shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)] border border-gray-200/80 p-5 sm:p-6 flex flex-col justify-between">
+                <div className="min-w-0 bg-white rounded-2xl shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)] border border-gray-200/80 p-4 sm:p-6 flex flex-col justify-between">
                     <div className="mb-2">
                         <h3 className="text-base sm:text-lg font-bold text-gray-900">
                             Répartition Services
@@ -190,15 +190,15 @@ export default async function AdminDashboard({
             </div>
 
             {/* Live DB Panels: Payments Breakdown, Recent Payments & Critical Stock */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
                 {/* Payment Methods Breakdown */}
-                <div className="bg-white rounded-2xl shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)] border border-gray-200/80 p-5 sm:p-6 space-y-4">
-                    <div className="flex items-center justify-between">
-                        <div>
+                <div className="min-w-0 bg-white rounded-2xl shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)] border border-gray-200/80 p-5 sm:p-6 space-y-4">
+                    <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0">
                             <h3 className="text-base font-bold text-gray-900">Moyens de Paiement</h3>
                             <p className="text-xs text-gray-500">Répartition des encaissements réels</p>
                         </div>
-                        <Link href="/admin/paiement" className="text-xs font-semibold text-primary hover:underline flex items-center gap-0.5">
+                        <Link href="/admin/paiement" className="text-xs font-semibold text-primary hover:underline flex items-center gap-0.5 shrink-0 whitespace-nowrap">
                             Détails <ArrowUpRight className="h-3.5 w-3.5" />
                         </Link>
                     </div>
@@ -208,13 +208,13 @@ export default async function AdminDashboard({
                         <div className="space-y-3">
                             {paymentMethodsBreakdown.map((item) => (
                                 <div key={item.method} className="space-y-1.5">
-                                    <div className="flex items-center justify-between text-xs">
-                                        <span className="inline-flex items-center gap-2 font-semibold text-gray-800">
-                                            <PaymentMethodLogo method={item.method} className="h-5 w-5" />
-                                            <span>{item.method}</span>
-                                            <span className="text-gray-400 font-normal">({item.count})</span>
+                                    <div className="flex items-center justify-between gap-2 text-xs">
+                                        <span className="inline-flex items-center gap-2 font-semibold text-gray-800 min-w-0">
+                                            <PaymentMethodLogo method={item.method} className="h-5 w-5 shrink-0" />
+                                            <span className="truncate">{item.method}</span>
+                                            <span className="text-gray-400 font-normal shrink-0">({item.count})</span>
                                         </span>
-                                        <span className="font-bold text-gray-900 tabular-nums">
+                                        <span className="font-bold text-gray-900 tabular-nums whitespace-nowrap shrink-0">
                                             {item.amount.toLocaleString("fr-FR")} F CFA ({item.percentage}%)
                                         </span>
                                     </div>
@@ -231,39 +231,44 @@ export default async function AdminDashboard({
                 </div>
 
                 {/* Recent Paid Invoices */}
-                <div className="bg-white rounded-2xl shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)] border border-gray-200/80 p-5 sm:p-6 space-y-4">
-                    <div className="flex items-center justify-between">
-                        <div>
+                <div className="min-w-0 bg-white rounded-2xl shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)] border border-gray-200/80 p-5 sm:p-6 space-y-4">
+                    <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0">
                             <h3 className="text-base font-bold text-gray-900">Derniers Encaissements</h3>
                             <p className="text-xs text-gray-500">Historique récent horodaté</p>
                         </div>
-                        <Link href="/admin/paiement" className="text-xs font-semibold text-primary hover:underline flex items-center gap-0.5">
+                        <Link href="/admin/paiement" className="text-xs font-semibold text-primary hover:underline flex items-center gap-0.5 shrink-0 whitespace-nowrap">
                             Voir tout <ArrowUpRight className="h-3.5 w-3.5" />
                         </Link>
                     </div>
                     {recentPayments.length === 0 ? (
                         <p className="text-xs text-gray-400 py-6 text-center">Aucun encaissement récent.</p>
                     ) : (
-                        <div className="space-y-3">
+                        <div className="divide-y divide-gray-100">
                             {recentPayments.map((pay) => (
-                                <div key={pay.id} className="flex items-center justify-between gap-3 py-1.5 border-b border-gray-100 last:border-0">
-                                    <div className="min-w-0">
-                                        <div className="flex items-center gap-2">
-                                            <span className="text-xs font-bold text-gray-900">{pay.customId}</span>
-                                            <span className="text-xs font-semibold text-gray-700 truncate">{pay.clientName}</span>
+                                <div key={pay.id} className="py-2.5 first:pt-0.5 last:pb-0.5 space-y-1.5">
+                                    <div className="flex items-center justify-between gap-2 min-w-0">
+                                        <div className="flex items-center gap-1.5 min-w-0">
+                                            <span className="text-xs font-bold text-gray-900 whitespace-nowrap shrink-0">
+                                                {pay.customId}
+                                            </span>
+                                            <span className="text-gray-300 shrink-0">•</span>
+                                            <span className="text-xs font-semibold text-gray-700 truncate">
+                                                {pay.clientName}
+                                            </span>
                                         </div>
-                                        <div className="text-[11px] text-gray-400 mt-0.5">
+                                        <span className="text-xs font-bold text-emerald-600 tabular-nums whitespace-nowrap shrink-0">
+                                            +{pay.amount.toLocaleString("fr-FR")} F CFA
+                                        </span>
+                                    </div>
+                                    <div className="flex items-center justify-between gap-2">
+                                        <span className="text-[11px] text-gray-400 whitespace-nowrap">
                                             {new Date(pay.date).toLocaleString("fr-FR", {
                                                 dateStyle: "short",
                                                 timeStyle: "short",
                                             })}
-                                        </div>
-                                    </div>
-                                    <div className="flex items-center gap-2 shrink-0">
-                                        <PaymentMethodBadge method={pay.method} />
-                                        <span className="text-xs font-bold text-emerald-600 tabular-nums">
-                                            +{pay.amount.toLocaleString("fr-FR")} F CFA
                                         </span>
+                                        <PaymentMethodBadge method={pay.method} />
                                     </div>
                                 </div>
                             ))}
@@ -272,13 +277,13 @@ export default async function AdminDashboard({
                 </div>
 
                 {/* Critical Stock Alerts */}
-                <div className="bg-white rounded-2xl shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)] border border-gray-200/80 p-5 sm:p-6 space-y-4">
-                    <div className="flex items-center justify-between">
-                        <div>
+                <div className="md:col-span-2 xl:col-span-1 min-w-0 bg-white rounded-2xl shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)] border border-gray-200/80 p-5 sm:p-6 space-y-4">
+                    <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0">
                             <h3 className="text-base font-bold text-gray-900">Stock Critique</h3>
                             <p className="text-xs text-gray-500">Produits à réapprovisionner</p>
                         </div>
-                        <Link href="/admin/produit" className="text-xs font-semibold text-primary hover:underline flex items-center gap-0.5">
+                        <Link href="/admin/produit" className="text-xs font-semibold text-primary hover:underline flex items-center gap-0.5 shrink-0 whitespace-nowrap">
                             Stock <ArrowUpRight className="h-3.5 w-3.5" />
                         </Link>
                     </div>

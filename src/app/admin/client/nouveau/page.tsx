@@ -56,7 +56,7 @@ export default function NouveauClientPage() {
     };
 
     return (
-        <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-3xl mx-auto">
+        <div className="space-y-6 max-w-3xl mx-auto">
             <div className="flex items-center gap-3">
                 <Link href="/admin/client">
                     <Button variant="outline" size="icon" className="h-10 w-10 rounded-xl border-gray-200">

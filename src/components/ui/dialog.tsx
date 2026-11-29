@@ -42,32 +42,39 @@ export function Dialog({
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
+        <div
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-5 md:p-6"
+            role="dialog"
+            aria-modal="true"
+            aria-label={title}
+        >
             {/* Backdrop */}
             <div
                 onClick={onClose}
-                className="fixed inset-0 bg-black/45 backdrop-blur-xs transition-opacity"
+                className="fixed inset-0 bg-black/50 backdrop-blur-xs transition-opacity animate-in fade-in duration-150"
             />
 
-            {/* Content */}
+            {/* Content: bottom-sheet style on small phones, centered modal on tablet/desktop */}
             <div
                 className={cn(
-                    "relative w-full max-w-lg bg-white rounded-2xl shadow-xl border border-gray-200/80 max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150",
+                    "relative w-full sm:max-w-lg bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl border border-gray-200/80 max-h-[92dvh] sm:max-h-[88dvh] flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-4 sm:slide-in-from-bottom-0 sm:zoom-in-95 duration-150",
                     className
                 )}
             >
-                <div className="flex items-start justify-between px-5 sm:px-6 pt-5 sm:pt-6 pb-4 border-b border-gray-100 shrink-0">
-                    <div>
-                        <h3 className="text-lg font-bold text-gray-900 tracking-tight">{title}</h3>
+                <div className="flex items-start justify-between gap-3 px-4 sm:px-6 pt-4 sm:pt-6 pb-3.5 sm:pb-4 border-b border-gray-100 shrink-0">
+                    <div className="min-w-0">
+                        <h3 className="text-base sm:text-lg font-bold text-gray-900 tracking-tight truncate">
+                            {title}
+                        </h3>
                         {description && (
-                            <p className="text-xs text-gray-500 mt-0.5">{description}</p>
+                            <p className="text-xs text-gray-500 mt-0.5 line-clamp-2">{description}</p>
                         )}
                     </div>
                     {showClose && (
                         <button
                             type="button"
                             onClick={onClose}
-                            className="p-1.5 text-gray-400 hover:text-gray-700 rounded-xl hover:bg-gray-100 transition-colors"
+                            className="h-10 w-10 sm:h-9 sm:w-9 -mr-1.5 -mt-1 flex items-center justify-center text-gray-400 hover:text-gray-700 rounded-xl hover:bg-gray-100 active:bg-gray-200 transition-colors shrink-0 cursor-pointer"
                             aria-label="Fermer"
                         >
                             <CloseCircle className="h-5 w-5" />
@@ -75,7 +82,7 @@ export function Dialog({
                     )}
                 </div>
 
-                <div className="p-5 sm:p-6 overflow-y-auto space-y-5">
+                <div className="p-4 sm:p-6 overflow-y-auto overscroll-contain space-y-5">
                     {children}
                 </div>
             </div>
@@ -87,7 +94,7 @@ export function DialogFooter({ children, className }: { children: React.ReactNod
     return (
         <div
             className={cn(
-                "flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-4 border-t border-gray-100 mt-5",
+                "flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-4 border-t border-gray-100 mt-5 [&>button]:min-h-[44px] sm:[&>button]:min-h-[40px]",
                 className
             )}
         >

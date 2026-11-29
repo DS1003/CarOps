@@ -383,12 +383,12 @@ function HeroSlider() {
     const slide = HERO_SLIDES[current];
 
     return (
-        <section id="accueil" className="relative w-full pt-16 lg:pt-18 bg-primary">
+        <section id="accueil" className="relative w-full pt-16 lg:pt-[72px] bg-primary">
             {/* Full-bleed w-full Hero Slider */}
             <div
                 onMouseEnter={() => setPaused(true)}
                 onMouseLeave={() => setPaused(false)}
-                className="relative w-full overflow-hidden bg-zinc-950 min-h-[580px] sm:min-h-[640px] lg:min-h-[700px] flex flex-col justify-between"
+                className="relative w-full overflow-hidden bg-zinc-950 min-h-[540px] sm:min-h-[620px] lg:min-h-[690px] flex flex-col justify-between"
             >
                 {/* Animated Full-Bleed Background Images */}
                 <AnimatePresence mode="sync">
@@ -417,7 +417,7 @@ function HeroSlider() {
                 <div className="absolute -top-24 -left-24 w-[480px] h-[480px] bg-primary/20 rounded-full blur-[130px] pointer-events-none" />
 
                 {/* Main Content Container */}
-                <div className="relative z-10 flex-1 flex items-center w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-20">
+                <div className="relative z-10 flex-1 flex items-center w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 lg:py-20">
                     <div className="grid lg:grid-cols-12 gap-8 items-center w-full">
                         <div className="lg:col-span-7">
                             <AnimatePresence mode="wait">
@@ -427,16 +427,16 @@ function HeroSlider() {
                                     animate={{ opacity: 1, y: 0 }}
                                     exit={{ opacity: 0, y: -14 }}
                                     transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                                    className="space-y-6"
+                                    className="space-y-5 sm:space-y-6"
                                 >
-                                    <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15">
+                                    <div className="inline-flex items-center gap-2.5 px-3.5 sm:px-4 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15">
                                         <span className="h-2 w-2 rounded-full bg-primary animate-pulse" />
-                                        <span className="text-[11px] font-bold tracking-wider uppercase text-white/95">
+                                        <span className="text-[10px] sm:text-[11px] font-bold tracking-wider uppercase text-white/95">
                                             {slide.badge}
                                         </span>
                                     </div>
 
-                                    <h1 className="text-4xl sm:text-5xl lg:text-6xl xl:text-[64px] font-black text-white leading-[1.06] tracking-tight">
+                                    <h1 className="text-[clamp(1.85rem,6vw,3.9rem)] font-black text-white leading-[1.06] tracking-tight">
                                         {slide.title}
                                         <span className="block text-primary mt-1">{slide.highlight}</span>
                                     </h1>
@@ -445,12 +445,12 @@ function HeroSlider() {
                                         {slide.subtitle}
                                     </p>
 
-                                    <div className="flex flex-wrap items-center gap-3.5 pt-2">
+                                    <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 pt-1 sm:pt-2">
                                         <motion.a
                                             whileHover={{ scale: 1.03 }}
                                             whileTap={{ scale: 0.97 }}
                                             href="#contact"
-                                            className="inline-flex items-center gap-2 px-7 py-4 bg-primary text-white text-sm font-bold rounded-xl hover:bg-primary/90 transition-all shadow-xl shadow-primary/30"
+                                            className="inline-flex items-center justify-center gap-2 px-6 sm:px-7 min-h-[48px] py-3.5 bg-primary text-white text-sm font-bold rounded-xl hover:bg-primary/90 transition-all shadow-xl shadow-primary/30"
                                         >
                                             {slide.ctaPrimary}
                                             <ChevronRight className="h-4 w-4" />
@@ -459,7 +459,7 @@ function HeroSlider() {
                                             whileHover={{ scale: 1.03 }}
                                             whileTap={{ scale: 0.97 }}
                                             href="#services"
-                                            className="inline-flex items-center gap-2 px-7 py-4 bg-white/10 backdrop-blur-md border border-white/20 text-white text-sm font-semibold rounded-xl hover:bg-white/20 transition-all"
+                                            className="inline-flex items-center justify-center gap-2 px-6 sm:px-7 min-h-[48px] py-3.5 bg-white/10 backdrop-blur-md border border-white/20 text-white text-sm font-semibold rounded-xl hover:bg-white/20 transition-all"
                                         >
                                             {slide.ctaSecondary}
                                         </motion.a>
@@ -542,7 +542,7 @@ function HeroSlider() {
                             type="button"
                             onClick={prevSlide}
                             aria-label="Slide précédent"
-                            className="h-10 w-10 rounded-xl bg-white/10 backdrop-blur-md border border-white/20 text-white flex items-center justify-center hover:bg-primary hover:border-primary transition-all cursor-pointer"
+                            className="h-11 w-11 rounded-xl bg-white/10 backdrop-blur-md border border-white/20 text-white flex items-center justify-center hover:bg-primary hover:border-primary transition-all cursor-pointer"
                         >
                             <ChevronLeft className="h-5 w-5" />
                         </motion.button>
@@ -551,7 +551,7 @@ function HeroSlider() {
                             type="button"
                             onClick={nextSlide}
                             aria-label="Slide suivant"
-                            className="h-10 w-10 rounded-xl bg-white/10 backdrop-blur-md border border-white/20 text-white flex items-center justify-center hover:bg-primary hover:border-primary transition-all cursor-pointer"
+                            className="h-11 w-11 rounded-xl bg-white/10 backdrop-blur-md border border-white/20 text-white flex items-center justify-center hover:bg-primary hover:border-primary transition-all cursor-pointer"
                         >
                             <ChevronRight className="h-5 w-5" />
                         </motion.button>
@@ -562,21 +562,21 @@ function HeroSlider() {
             {/* Overlapping White/Glassmorphic Stats Bar */}
             <div className="relative z-20 -mt-9 sm:-mt-10 pb-8 px-4 sm:px-6 lg:px-8">
                 <FadeIn delay={0.15} className="max-w-6xl mx-auto">
-                    <div className="bg-white/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-gray-100 px-6 py-5 sm:py-6">
-                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-4 divide-y-0 lg:divide-x divide-gray-200/80">
+                    <div className="bg-white/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-gray-100 px-4 sm:px-6 py-5 sm:py-6">
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-5 md:gap-4 divide-y-0 md:divide-x divide-gray-200/80">
                             {[
                                 { to: 15, suffix: "+", label: "Ans d'expérience" },
                                 { to: 5000, suffix: "+", label: "Véhicules entretenus" },
                                 { to: 98, suffix: "%", label: "Clients satisfaits" },
                                 { to: 8, suffix: "", label: "Pôles d'expertise" },
                             ].map((stat, idx) => (
-                                <div key={idx} className="flex items-center justify-center gap-3 lg:px-4">
+                                <div key={idx} className="flex items-center justify-center gap-2.5 sm:gap-3 md:px-3 lg:px-4">
                                     <CountUp
                                         to={stat.to}
                                         suffix={stat.suffix}
-                                        className="text-2xl sm:text-3xl font-black text-primary tracking-tight"
+                                        className="text-xl sm:text-2xl lg:text-3xl font-black text-primary tracking-tight"
                                     />
-                                    <span className="text-xs sm:text-sm font-medium text-gray-600 leading-tight max-w-[110px]">
+                                    <span className="text-[11px] sm:text-xs lg:text-sm font-medium text-gray-600 leading-tight max-w-[105px]">
                                         {stat.label}
                                     </span>
                                 </div>
@@ -901,9 +901,13 @@ function DarkShowcaseSection() {
                 </div>
 
                 {/* 3 Testimonial Cards */}
-                <div className="grid md:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
                     {reviews.map((r, i) => (
-                        <FadeIn key={i} delay={i * 0.08}>
+                        <FadeIn
+                            key={i}
+                            delay={i * 0.08}
+                            className={i === 2 ? "md:col-span-2 lg:col-span-1" : ""}
+                        >
                             <SpotlightCard
                                 spotlightColor="rgba(227, 27, 35, 0.24)"
                                 className="h-full bg-white/[0.04] backdrop-blur-xl border border-white/10 hover:border-white/20 rounded-3xl p-7 flex flex-col justify-between transition-colors"
@@ -1321,19 +1325,19 @@ function Footer() {
                             animate={{ opacity: 1, y: 0, scale: 1 }}
                             exit={{ opacity: 0, y: 20, scale: 0.92 }}
                             transition={{ duration: 0.25 }}
-                            className="fixed bottom-5 right-5 z-40 flex items-center gap-2 bg-zinc-900/90 backdrop-blur-xl border border-white/15 p-1.5 rounded-2xl shadow-2xl"
+                            className="fixed bottom-3 right-3 sm:bottom-5 sm:right-5 z-40 flex items-center gap-1.5 sm:gap-2 bg-zinc-900/90 backdrop-blur-xl border border-white/15 p-1.5 rounded-2xl shadow-2xl"
                         >
                             <a
                                 href="tel:+221338000000"
                                 title="Appeler le garage"
-                                className="h-10 px-3.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                                className="h-11 sm:h-10 px-3.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
                             >
                                 <Phone className="h-4 w-4 text-primary" />
                                 <span className="hidden sm:inline">Appeler</span>
                             </a>
                             <a
                                 href="#contact"
-                                className="h-10 px-4 rounded-xl bg-primary hover:bg-primary/90 text-white text-xs font-bold flex items-center gap-1.5 transition-colors shadow-lg shadow-primary/25"
+                                className="h-11 sm:h-10 px-4 rounded-xl bg-primary hover:bg-primary/90 text-white text-xs font-bold flex items-center gap-1.5 transition-colors shadow-lg shadow-primary/25"
                             >
                                 <Calendar className="h-4 w-4" />
                                 <span>RDV</span>
@@ -1343,7 +1347,7 @@ function Footer() {
                                 onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
                                 aria-label="Haut de page"
                                 title="Haut de page"
-                                className="h-10 w-10 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer"
+                                className="h-11 w-11 sm:h-10 sm:w-10 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer"
                             >
                                 <ChevronRight className="h-4 w-4 -rotate-90" />
                             </button>

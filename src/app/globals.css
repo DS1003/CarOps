@@ -76,6 +76,8 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    max-width: 100%;
+    overflow-x: clip;
   }
 
   * {
@@ -84,6 +86,16 @@
 
   body {
     @apply bg-background text-foreground antialiased selection:bg-primary/20 selection:text-primary;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+}
+
+/* Touch-device ergonomic targets (tablets & smartphones) */
+@media (pointer: coarse) {
+  .touch-target {
+    min-height: 44px;
+    min-width: 44px;
   }
 }
 

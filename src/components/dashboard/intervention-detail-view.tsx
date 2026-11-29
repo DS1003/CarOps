@@ -166,7 +166,7 @@ export function InterventionDetailView({ intervention }: { intervention: any }) 
     };
 
     return (
-        <div className="space-y-6 pb-16 p-4 sm:p-6 lg:p-8 max-w-[1400px] mx-auto">
+        <div className="space-y-6 pb-16 max-w-[1400px] mx-auto">
             {/* Header */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="flex items-center gap-3">

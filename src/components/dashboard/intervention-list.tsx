@@ -10,10 +10,10 @@ import {
     ArrowRight,
     Trash,
     ClipboardList,
-    ArrowLeft,
 } from "reicon-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Pagination } from "@/components/ui/pagination";
 import { useRouter } from "next/navigation";
 import { deleteIntervention } from "@/app/actions/interventions";
 
@@ -216,14 +216,15 @@ export function InterventionList({ initialInterventions }: { initialIntervention
                                             size="icon"
                                             disabled={deletingId === int.id}
                                             onClick={() => handleDelete(int.id, code)}
+                                            aria-label="Supprimer le dossier"
                                             title="Supprimer le dossier"
-                                            className="h-9 w-9 rounded-xl text-gray-400 hover:text-rose-600 hover:bg-rose-50"
+                                            className="h-10 w-10 rounded-xl text-gray-400 hover:text-rose-600 hover:bg-rose-50"
                                         >
                                             <Trash className="h-4 w-4" />
                                         </Button>
                                         <Button
                                             onClick={() => router.push(`/admin/intervention/${int.id}`)}
-                                            className="h-9 px-4 rounded-xl bg-gray-900 hover:bg-black text-white font-semibold text-xs gap-1.5"
+                                            className="h-10 px-4 rounded-xl bg-gray-900 hover:bg-black text-white font-semibold text-xs gap-1.5"
                                         >
                                             Piloter <ArrowRight className="h-3.5 w-3.5" />
                                         </Button>
@@ -236,41 +237,12 @@ export function InterventionList({ initialInterventions }: { initialIntervention
             </div>
 
             {totalPages > 1 && (
-                <div className="flex items-center justify-between gap-2 pt-2">
-                    <Button
-                        disabled={currentPage === 1}
-                        onClick={() => setCurrentPage((prev) => prev - 1)}
-                        variant="outline"
-                        size="sm"
-                        className="h-9 rounded-xl gap-1 text-xs font-semibold"
-                    >
-                        <ArrowLeft className="h-3.5 w-3.5" /> Précédent
-                    </Button>
-                    <div className="flex items-center gap-1">
-                        {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                            <button
-                                key={page}
-                                onClick={() => setCurrentPage(page)}
-                                className={`h-8 w-8 rounded-lg text-xs font-semibold transition-colors ${
-                                    currentPage === page
-                                        ? "bg-gray-900 text-white"
-                                        : "bg-white text-gray-600 border border-gray-200 hover:bg-gray-50"
-                                }`}
-                            >
-                                {page}
-                            </button>
-                        ))}
-                    </div>
-                    <Button
-                        disabled={currentPage === totalPages}
-                        onClick={() => setCurrentPage((prev) => prev + 1)}
-                        variant="outline"
-                        size="sm"
-                        className="h-9 rounded-xl gap-1 text-xs font-semibold"
-                    >
-                        Suivant <ArrowRight className="h-3.5 w-3.5" />
-                    </Button>
-                </div>
+                <Pagination
+                    currentPage={currentPage}
+                    totalPages={totalPages}
+                    onPageChange={setCurrentPage}
+                    className="pt-2"
+                />
             )}
         </div>
     );

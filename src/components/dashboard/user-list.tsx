@@ -138,7 +138,7 @@ export function UserList({ initialUsers }: { initialUsers: any[] }) {
     };
 
     return (
-        <div className="p-4 sm:p-6 lg:p-8 max-w-[1400px] mx-auto space-y-6">
+        <div className="max-w-[1400px] mx-auto space-y-6">
             {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
@@ -356,7 +356,7 @@ export function UserList({ initialUsers }: { initialUsers: any[] }) {
                                         <button
                                             disabled={isBusy}
                                             onClick={() => handleToggleActive(user.id, user.active)}
-                                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                                            className={`inline-flex items-center gap-1.5 px-3.5 min-h-[40px] lg:min-h-[34px] py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
                                                 user.active
                                                     ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
                                                     : "bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200"
@@ -374,9 +374,10 @@ export function UserList({ initialUsers }: { initialUsers: any[] }) {
                                             variant="ghost"
                                             size="icon"
                                             disabled={isBusy}
+                                            aria-label="Supprimer l'utilisateur"
                                             title="Supprimer l'utilisateur"
                                             onClick={() => handleDelete(user.id, user.name)}
-                                            className="h-9 w-9 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-xl"
+                                            className="h-10 w-10 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-xl"
                                         >
                                             <Trash className="h-4 w-4" />
                                         </Button>
