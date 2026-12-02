@@ -18,6 +18,8 @@ import { FieldError } from "@/components/ui/field-error";
 import { FieldErrors, errorInputClass } from "@/lib/form-validation";
 import { createService, updateService, deleteService } from "@/app/actions/services";
 import { useRouter } from "next/navigation";
+import { DeleteConfirmDialog } from "@/components/modals/delete-confirm-dialog";
+import { FeedbackDialog } from "@/components/modals/feedback-dialogs";
 
 const CATEGORIES = ["Entretien", "Mécanique", "Carrosserie", "Pneumatiques", "Diagnostic", "Lavage"];
 
@@ -28,6 +30,8 @@ export function ServiceList({ initialServices }: { initialServices: any[] }) {
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [editingId, setEditingId] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(false);
+    const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
+    const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
     const [formState, setFormState] = useState({
         name: "",
@@ -86,16 +90,22 @@ export function ServiceList({ initialServices }: { initialServices: any[] }) {
             setEditingId(null);
             router.refresh();
         } else {
-            alert(result.error);
+            setErrorMessage(result.error || "Erreur lors de l'enregistrement du service.");
         }
         setIsLoading(false);
     };
 
-    const handleDelete = async (id: string, name: string) => {
-        if (!confirm(`Supprimer le service "${name}" ?`)) return;
-        const res = await deleteService(id);
+    const handleDelete = (id: string, name: string) => {
+        setDeleteTarget({ id, name });
+    };
+
+    const confirmDelete = async () => {
+        if (!deleteTarget) return;
+        const target = deleteTarget;
+        setDeleteTarget(null);
+        const res = await deleteService(target.id);
         if (!res.success) {
-            alert(res.error);
+            setErrorMessage(res.error || "Erreur lors de la suppression du service.");
         } else {
             router.refresh();
         }
@@ -297,6 +307,24 @@ export function ServiceList({ initialServices }: { initialServices: any[] }) {
                     ))}
                 </div>
             )}
+
+            <DeleteConfirmDialog
+                isOpen={!!deleteTarget}
+                onClose={() => setDeleteTarget(null)}
+                onConfirm={confirmDelete}
+                title="Supprimer le service"
+                description={
+                    deleteTarget ? `Supprimer le service "${deleteTarget.name}" ?` : ""
+                }
+            />
+
+            <FeedbackDialog
+                isOpen={!!errorMessage}
+                onClose={() => setErrorMessage(null)}
+                title="Action impossible"
+                message={errorMessage}
+                variant="error"
+            />
         </div>
     );
 }

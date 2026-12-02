@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Car, ArrowRight, Clock, CheckCircle } from "reicon-react";
+import { Car, ArrowRight, Clock, CheckCircle, ClipboardList } from "reicon-react";
 import { updateIntervention } from "@/app/actions/interventions";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 export function InterventionKanban({ initialInterventions }: { initialInterventions: any[] }) {
     const router = useRouter();
@@ -111,7 +112,7 @@ export function InterventionKanban({ initialInterventions }: { initialInterventi
                                     </div>
                                 </div>
 
-                                <div className="pt-3 border-t border-gray-100">
+                                <div className="pt-3 border-t border-gray-100 space-y-2">
                                     {isPending && (
                                         <Button
                                             disabled={isBusy}
@@ -145,6 +146,15 @@ export function InterventionKanban({ initialInterventions }: { initialInterventi
                                             <CheckCircle className="h-4 w-4" /> Prêt pour facturation
                                         </div>
                                     )}
+                                    <Link href={`/atelier/intervention/${intervention.id}`} className="block">
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            className="w-full h-9 rounded-xl text-xs font-semibold text-gray-600 hover:text-gray-900 hover:bg-gray-100 gap-1.5"
+                                        >
+                                            <ClipboardList className="h-3.5 w-3.5" /> Dossier / Produits &amp; OR
+                                        </Button>
+                                    </Link>
                                 </div>
                             </div>
                         );

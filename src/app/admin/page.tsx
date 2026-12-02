@@ -8,6 +8,7 @@ import { BarChart } from "@/components/dashboard/bar-chart";
 import { DonutChart } from "@/components/dashboard/donut-chart";
 import { DashboardActions } from "@/components/dashboard/dashboard-actions";
 import { PaymentMethodLogo, PaymentMethodBadge } from "@/components/ui/payment-method-selector";
+import { formatQuantityWithUnit } from "@/lib/inventory";
 import {
     Settings2,
     FileText,
@@ -301,7 +302,7 @@ export default async function AdminDashboard({
                                         <div className="text-[11px] text-gray-500">{p.category}</div>
                                     </div>
                                     <span className="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 text-xs font-bold shrink-0 tabular-nums">
-                                        {p.stock} / {p.minStock}
+                                        {formatQuantityWithUnit(p.stock, p.unit)} / {formatQuantityWithUnit(p.minStock, p.unit)}
                                     </span>
                                 </div>
                             ))}

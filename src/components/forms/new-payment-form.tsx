@@ -20,6 +20,7 @@ import {
 } from "reicon-react";
 import { createInvoice, updateInvoiceStatus } from "@/app/actions/invoices";
 import { generateInvoicePdf } from "@/lib/pdf-invoice";
+import { FeedbackDialog } from "@/components/modals/feedback-dialogs";
 
 const getDefaultDateTimeLocal = () => {
     const now = new Date();
@@ -45,6 +46,7 @@ export function NewPaymentForm({
     const [searchQuery, setSearchQuery] = useState("");
     const [errors, setErrors] = useState<FieldErrors<"target" | "date" | "amount">>({});
     const [completedPdfData, setCompletedPdfData] = useState<any | null>(null);
+    const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
     const defaultTarget = initialInvoiceId
         ? `inv:${initialInvoiceId}`
@@ -146,7 +148,7 @@ export function NewPaymentForm({
                 });
                 router.refresh();
             } else {
-                alert(result.error || "Erreur lors de l'enregistrement du paiement");
+                setErrorMessage(result.error || "Erreur lors de l'enregistrement du paiement");
             }
         } else if (selectedIntervention) {
             const amt = Number(customAmount) || 0;
@@ -181,7 +183,7 @@ export function NewPaymentForm({
                 });
                 router.refresh();
             } else {
-                alert(result.error || "Erreur lors de la facturation et de l'encaissement");
+                setErrorMessage(result.error || "Erreur lors de la facturation et de l'encaissement");
             }
         }
     };
@@ -635,6 +637,14 @@ export function NewPaymentForm({
                     </div>
                 )}
             </div>
+
+            <FeedbackDialog
+                isOpen={!!errorMessage}
+                onClose={() => setErrorMessage(null)}
+                title="Erreur d'encaissement"
+                message={errorMessage}
+                variant="error"
+            />
         </div>
     );
 }

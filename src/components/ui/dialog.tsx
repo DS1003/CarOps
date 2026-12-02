@@ -41,6 +41,8 @@ export function Dialog({
 
     if (!isOpen) return null;
 
+    const hasCustomWidth = /\bmax-w-/.test(className || "");
+
     return (
         <div
             className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-5 md:p-6"
@@ -57,7 +59,8 @@ export function Dialog({
             {/* Content: bottom-sheet style on small phones, centered modal on tablet/desktop */}
             <div
                 className={cn(
-                    "relative w-full sm:max-w-lg bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl border border-gray-200/80 max-h-[92dvh] sm:max-h-[88dvh] flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-4 sm:slide-in-from-bottom-0 sm:zoom-in-95 duration-150",
+                    "relative w-full bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl border border-gray-200/80 max-h-[92dvh] sm:max-h-[88dvh] flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-4 sm:slide-in-from-bottom-0 sm:zoom-in-95 duration-150",
+                    !hasCustomWidth && "sm:max-w-lg",
                     className
                 )}
             >

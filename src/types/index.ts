@@ -18,10 +18,15 @@ export interface Vehicle {
     type: string;
     color: string;
     mileage: number;
+    vin?: string | null;
+    firstRegistrationDate?: string | null;
+    technicalControlValidUntil?: string | null;
+    insuranceValidUntil?: string | null;
 }
 
 export interface Intervention {
     id: string;
+    customId?: string | null;
     clientId: string;
     vehicleId: string;
     type: string;
@@ -35,12 +40,19 @@ export interface Intervention {
 
 export interface Product {
     id: string;
+    reference?: string | null;
     name: string;
     category: string;
+    description?: string | null;
+    condition?: 'NEUF' | 'OCCASION';
     price: number;
+    purchasePrice?: number;
     stock: number;
     minStock: number;
     unit: string;
+    containerCapacity?: number | null;
+    allowDecimal?: boolean;
+    totalConsumed?: number;
 }
 
 export interface Service {

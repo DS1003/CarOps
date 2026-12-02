@@ -33,21 +33,21 @@ export async function getSecretariatStats() {
             }),
         ]);
 
-        const productsCount = products.filter((p) => p.stock <= p.minStock).length;
+        const productsCount = products.filter((p) => Number(p.stock) <= Number(p.minStock)).length;
 
         const paidInvoices = invoices.filter((i) => i.status === "Payée");
-        const totalEncaisse = paidInvoices.reduce((sum, i) => sum + i.amount, 0);
+        const totalEncaisse = paidInvoices.reduce((sum, i) => sum + Number(i.amount), 0);
 
         const pendingInvoices = invoices.filter(
             (i) => i.status === "En attente" || i.status === "En retard"
         );
-        const totalPendingAmount = pendingInvoices.reduce((sum, i) => sum + i.amount, 0);
+        const totalPendingAmount = pendingInvoices.reduce((sum, i) => sum + Number(i.amount), 0);
         const recentPaid = paidInvoices.slice(0, 5);
 
         const methodMap: Record<string, number> = {};
         for (const inv of paidInvoices) {
             const m = inv.method || "Non spécifié";
-            methodMap[m] = (methodMap[m] || 0) + inv.amount;
+            methodMap[m] = (methodMap[m] || 0) + Number(inv.amount);
         }
         const methodBreakdown = Object.entries(methodMap).map(([method, amount]) => ({
             method,
@@ -70,6 +70,9 @@ export async function getSecretariatStats() {
                     id: inv.id,
                     customId: inv.customId || inv.id.slice(0, 8),
                     status: inv.status,
+                    isFinalized: Boolean(inv.isFinalized),
+                    paidAmount: Number(inv.paidAmount ?? 0),
+                    itemsSnapshot: Array.isArray(inv.itemsSnapshot) ? inv.itemsSnapshot : null,
                     method: inv.method,
                     interventionId: inv.interventionId,
                     interventionStatus: inv.intervention.status,
@@ -87,13 +90,13 @@ export async function getSecretariatStats() {
                     interventionType: inv.intervention.type,
                     symptoms: inv.intervention.symptoms,
                     date: inv.date.toISOString(),
-                    amount: inv.amount,
+                    amount: Number(inv.amount),
                 })),
                 readyInterventions: readyInterventions.map((int) => ({
                     id: int.id,
                     customId: int.customId || int.id.slice(0, 8),
                     type: int.type,
-                    cost: int.cost,
+                    cost: Number(int.cost),
                     dateIn: int.dateIn.toISOString(),
                     clientName: int.client.name,
                     vehicleLabel: `${int.vehicle.brand} ${int.vehicle.model} (${int.vehicle.plate})`,
@@ -103,7 +106,7 @@ export async function getSecretariatStats() {
                     customId: inv.customId || inv.id.slice(0, 8),
                     clientName: inv.intervention.client.name,
                     vehicleLabel: `${inv.intervention.vehicle.brand} ${inv.intervention.vehicle.model}`,
-                    amount: inv.amount,
+                    amount: Number(inv.amount),
                     method: inv.method || "Non spécifié",
                     date: inv.date.toISOString(),
                 })),
@@ -145,14 +148,14 @@ export async function getSecretaireLiveAlerts() {
                     customId: int.customId || int.id.slice(0, 8),
                     clientName: int.client.name,
                     vehicleLabel: `${int.vehicle.brand} ${int.vehicle.model} (${int.vehicle.plate})`,
-                    cost: int.cost,
+                    cost: Number(int.cost),
                 })),
                 pendingInvoices: pendingInvoices.map((inv) => ({
                     id: inv.id,
                     customId: inv.customId || inv.id.slice(0, 8),
                     clientName: inv.intervention.client.name,
                     vehicleLabel: `${inv.intervention.vehicle.brand} ${inv.intervention.vehicle.model}`,
-                    amount: inv.amount,
+                    amount: Number(inv.amount),
                     status: inv.status,
                 })),
             },

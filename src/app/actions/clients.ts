@@ -49,7 +49,27 @@ export async function getClientById(id: string) {
                 }
             }
         });
-        return { success: true, data: client };
+        if (!client) return { success: false, error: "Client introuvable" };
+        return {
+            success: true,
+            data: {
+                ...client,
+                joinedAt: client.joinedAt.toISOString(),
+                vehicles: client.vehicles.map((v) => ({
+                    ...v,
+                    firstRegistrationDate: v.firstRegistrationDate ? v.firstRegistrationDate.toISOString() : null,
+                    technicalControlValidUntil: v.technicalControlValidUntil ? v.technicalControlValidUntil.toISOString() : null,
+                    insuranceValidUntil: v.insuranceValidUntil ? v.insuranceValidUntil.toISOString() : null,
+                    createdAt: v.createdAt.toISOString(),
+                })),
+                interventions: client.interventions.map((i) => ({
+                    ...i,
+                    cost: Number(i.cost),
+                    dateIn: i.dateIn.toISOString(),
+                    dateOut: i.dateOut ? i.dateOut.toISOString() : null,
+                })),
+            },
+        };
     } catch (error) {
         console.error("Error fetching client:", error);
         return { success: false, error: "Erreur lors de la récupération du client" };

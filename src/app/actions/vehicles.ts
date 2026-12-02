@@ -15,7 +15,29 @@ const VehicleSchema = z.object({
     color: z.string().min(1, "La couleur est requise"),
     mileage: z.coerce.number().min(0),
     ownerId: z.string().min(1, "Le propriétaire est requis"),
+    vin: z.string().trim().max(50).optional().nullable(),
+    firstRegistrationDate: z.string().optional().nullable(),
+    technicalControlValidUntil: z.string().optional().nullable(),
+    insuranceValidUntil: z.string().optional().nullable(),
 });
+
+function serializeVehicleRecord(vehicle: any) {
+    return {
+        ...vehicle,
+        firstRegistrationDate: vehicle.firstRegistrationDate ? vehicle.firstRegistrationDate.toISOString() : null,
+        technicalControlValidUntil: vehicle.technicalControlValidUntil ? vehicle.technicalControlValidUntil.toISOString() : null,
+        insuranceValidUntil: vehicle.insuranceValidUntil ? vehicle.insuranceValidUntil.toISOString() : null,
+        createdAt: vehicle.createdAt.toISOString(),
+        ...(vehicle.owner
+            ? {
+                  owner: {
+                      ...vehicle.owner,
+                      joinedAt: vehicle.owner.joinedAt.toISOString(),
+                  },
+              }
+            : {}),
+    };
+}
 
 export async function getVehicles() {
     try {
@@ -27,14 +49,7 @@ export async function getVehicles() {
             orderBy: { createdAt: "desc" }
         });
 
-        const serializedVehicles = vehicles.map(vehicle => ({
-            ...vehicle,
-            createdAt: vehicle.createdAt.toISOString(),
-            owner: {
-                ...vehicle.owner,
-                joinedAt: vehicle.owner.joinedAt.toISOString()
-            }
-        }));
+        const serializedVehicles = vehicles.map(serializeVehicleRecord);
 
         return { success: true, data: serializedVehicles };
     } catch (error) {
@@ -85,16 +100,29 @@ export async function createVehicle(formData: FormData) {
     }
 }
 
-export async function createVehicleQuick(data: z.infer<typeof VehicleSchema>) {
+export async function createVehicleQuick(data: z.input<typeof VehicleSchema>) {
     try {
         await requireSession(["ADMIN", "RECEPTION", "SECRETAIRE"]);
         const validatedData = VehicleSchema.parse(data);
         const vehicle = await prisma.vehicle.create({
-            data: validatedData,
+            data: {
+                brand: validatedData.brand,
+                model: validatedData.model,
+                plate: validatedData.plate,
+                year: validatedData.year,
+                type: validatedData.type,
+                color: validatedData.color,
+                mileage: validatedData.mileage,
+                ownerId: validatedData.ownerId,
+                vin: validatedData.vin || null,
+                firstRegistrationDate: validatedData.firstRegistrationDate ? new Date(validatedData.firstRegistrationDate) : null,
+                technicalControlValidUntil: validatedData.technicalControlValidUntil ? new Date(validatedData.technicalControlValidUntil) : null,
+                insuranceValidUntil: validatedData.insuranceValidUntil ? new Date(validatedData.insuranceValidUntil) : null,
+            },
         });
         revalidatePath("/admin/vehicule");
         revalidatePath("/reception/vehicule");
-        return { success: true, data: vehicle };
+        return { success: true, data: serializeVehicleRecord(vehicle) };
     } catch (error) {
         if (error instanceof z.ZodError) {
             return { success: false, error: error.issues[0].message };
@@ -168,14 +196,10 @@ export async function getVehicleById(id: string) {
         return {
             success: true,
             data: {
-                ...vehicle,
-                createdAt: vehicle.createdAt.toISOString(),
-                owner: {
-                    ...vehicle.owner,
-                    joinedAt: vehicle.owner.joinedAt.toISOString(),
-                },
+                ...serializeVehicleRecord(vehicle),
                 interventions: vehicle.interventions.map((i) => ({
                     ...i,
+                    cost: Number(i.cost),
                     dateIn: i.dateIn.toISOString(),
                     dateOut: i.dateOut ? i.dateOut.toISOString() : null,
                 })),

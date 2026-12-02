@@ -19,6 +19,7 @@ import { FieldError } from "@/components/ui/field-error";
 import { FieldErrors, isValidEmail, validatePasswordStrength, errorInputClass } from "@/lib/form-validation";
 import { createUser, deleteUser, toggleUserActive } from "@/app/actions/users";
 import { useRouter } from "next/navigation";
+import { DeleteConfirmDialog } from "@/components/modals/delete-confirm-dialog";
 
 const ROLES = [
     { value: "ADMIN", label: "Administrateur" },
@@ -61,6 +62,7 @@ export function UserList({ initialUsers }: { initialUsers: any[] }) {
     const [error, setError] = useState<string | null>(null);
     const [fieldErrors, setFieldErrors] = useState<FieldErrors<"name" | "email" | "password">>({});
     const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
+    const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
     const [formData, setFormData] = useState({
         name: "",
         email: "",
@@ -111,15 +113,21 @@ export function UserList({ initialUsers }: { initialUsers: any[] }) {
         setIsLoading(false);
     };
 
-    const handleDelete = async (id: string, name: string) => {
-        if (!confirm(`Supprimer définitivement le compte de ${name} ?`)) return;
-        setBusyId(id);
+    const handleDelete = (id: string, name: string) => {
+        setDeleteTarget({ id, name });
+    };
+
+    const confirmDelete = async () => {
+        if (!deleteTarget) return;
+        const target = deleteTarget;
+        setDeleteTarget(null);
+        setBusyId(target.id);
         setFeedback(null);
-        const result = await deleteUser(id);
+        const result = await deleteUser(target.id);
         if (!result.success) {
             setFeedback({ type: "error", text: result.error || "Suppression impossible." });
         } else {
-            setFeedback({ type: "success", text: `Compte de ${name} supprimé.` });
+            setFeedback({ type: "success", text: `Compte de ${target.name} supprimé.` });
             router.refresh();
         }
         setBusyId(null);
@@ -388,6 +396,18 @@ export function UserList({ initialUsers }: { initialUsers: any[] }) {
                     </div>
                 )}
             </div>
+
+            <DeleteConfirmDialog
+                isOpen={!!deleteTarget}
+                onClose={() => setDeleteTarget(null)}
+                onConfirm={confirmDelete}
+                title="Supprimer le compte utilisateur"
+                description={
+                    deleteTarget
+                        ? `Supprimer définitivement le compte de ${deleteTarget.name} ?`
+                        : ""
+                }
+            />
         </div>
     );
 }

@@ -24,6 +24,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { PaymentMethodSelector } from "@/components/ui/payment-method-selector";
 import { updateInvoiceStatus } from "@/app/actions/invoices";
 import { generateInvoicePdf } from "@/lib/pdf-invoice";
+import { FeedbackDialog } from "@/components/modals/feedback-dialogs";
 
 const PAYMENT_METHODS = ["CB", "Espèces", "Virement", "Chèque"] as const;
 
@@ -68,6 +69,7 @@ export function SecretaireDashboardView({ data }: SecretaireDashboardViewProps) 
     const [payDate, setPayDate] = useState<string>(() => getDefaultDateTimeLocal());
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [paidSuccessInvoice, setPaidSuccessInvoice] = useState<any | null>(null);
+    const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
     useEffect(() => {
         try {
@@ -132,7 +134,7 @@ export function SecretaireDashboardView({ data }: SecretaireDashboardViewProps) 
             setPayingInvoice(null);
             router.refresh();
         } else {
-            alert(res.error || "Erreur lors de l'encaissement");
+            setErrorMessage(res.error || "Erreur lors de l'encaissement");
         }
     };
 
@@ -161,14 +163,25 @@ export function SecretaireDashboardView({ data }: SecretaireDashboardViewProps) 
                       mileage: paidSuccessInvoice.vehicleMileage,
                   }
                 : null,
-            lines: [
-                {
-                    description: paidSuccessInvoice.interventionType,
-                    category: "Prestation",
-                    quantity: 1,
-                    unitPriceHT: paidSuccessInvoice.amount / 1.2,
-                },
-            ],
+            lines:
+                Array.isArray(paidSuccessInvoice.itemsSnapshot) &&
+                paidSuccessInvoice.itemsSnapshot.length > 0
+                    ? paidSuccessInvoice.itemsSnapshot.map((l: any) => ({
+                          description: l.description,
+                          category: l.category || "Article",
+                          condition: l.condition || null,
+                          unit: l.unit || null,
+                          quantity: Number(l.quantity) || 1,
+                          unitPriceHT: Number(l.unitPriceHT ?? Number(l.unitPrice || 0) / 1.2),
+                      }))
+                    : [
+                          {
+                              description: paidSuccessInvoice.interventionType,
+                              category: "Prestation",
+                              quantity: 1,
+                              unitPriceHT: paidSuccessInvoice.amount / 1.2,
+                          },
+                      ],
             totalAmount: paidSuccessInvoice.amount,
             notes: paidSuccessInvoice.symptoms,
         });
@@ -743,6 +756,14 @@ export function SecretaireDashboardView({ data }: SecretaireDashboardViewProps) 
                     </div>
                 )}
             </Dialog>
+
+            <FeedbackDialog
+                isOpen={!!errorMessage}
+                onClose={() => setErrorMessage(null)}
+                title="Encaissement impossible"
+                message={errorMessage}
+                variant="error"
+            />
         </div>
     );
 }

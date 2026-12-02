@@ -1,10 +1,13 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { DEFAULT_CURRENCY_SYMBOL, formatMoney } from "@/lib/currency";
+import { formatQuantityWithUnit } from "@/lib/inventory";
 
 export interface PdfInvoiceLine {
     description: string;
     category: string;
+    condition?: string | null;
+    unit?: string | null;
     quantity: number;
     unitPriceHT: number;
 }
@@ -47,7 +50,7 @@ interface GaragePrefs {
     vatRate?: number;
 }
 
-function getGaragePrefs(): GaragePrefs {
+export function getGaragePrefs(): GaragePrefs {
     const defaults: GaragePrefs = {
         garageName: "RV 69 Premium Garage",
         ninea: "006543212 2V2",
@@ -89,7 +92,7 @@ function getGaragePrefs(): GaragePrefs {
     }
 }
 
-async function loadLogoDataUrl(): Promise<string | null> {
+export async function loadLogoDataUrl(): Promise<string | null> {
     if (typeof window === "undefined") return null;
     try {
         const res = await fetch("/logo.png");
@@ -306,10 +309,20 @@ export async function generateInvoicePdf(input: PdfInvoiceInput): Promise<void> 
         input.lines.length > 0
             ? input.lines.map((l) => {
                 const lineTotal = l.quantity * l.unitPriceHT;
+                const qtyLabel = l.unit
+                    ? formatQuantityWithUnit(l.quantity, l.unit)
+                    : String(Number(l.quantity.toFixed(3)));
+                const condLabel =
+                    l.condition === "OCCASION"
+                        ? "Occasion"
+                        : l.condition === "NEUF"
+                          ? "Neuf"
+                          : l.condition || "-";
                 return [
                     l.description,
                     l.category,
-                    String(l.quantity),
+                    condLabel,
+                    qtyLabel,
                     l.unitPriceHT > 0 ? formatMoney(l.unitPriceHT, prefs.currency) : "Inclus",
                     "20%",
                     lineTotal > 0 ? formatMoney(lineTotal, prefs.currency) : "Inclus",
@@ -319,6 +332,7 @@ export async function generateInvoicePdf(input: PdfInvoiceInput): Promise<void> 
                 [
                     "Prestation atelier",
                     "Intervention",
+                    "-",
                     "1",
                     formatMoney(input.totalAmount / 1.2, prefs.currency),
                     "20%",
@@ -328,12 +342,12 @@ export async function generateInvoicePdf(input: PdfInvoiceInput): Promise<void> 
 
     autoTable(doc, {
         startY: boxY + boxH + 7,
-        head: [["Description", "Type", "Qté", "P.U. HT", "TVA", "Total HT"]],
+        head: [["Description", "Type", "État", "Qté", "P.U. HT", "TVA", "Total HT"]],
         body: rows,
         theme: "plain",
         styles: {
-            fontSize: 8.5,
-            cellPadding: { top: 3.5, bottom: 3.5, left: 3, right: 3 },
+            fontSize: 8.2,
+            cellPadding: { top: 3.5, bottom: 3.5, left: 2.5, right: 2.5 },
             textColor: [31, 41, 55],
             lineColor: [229, 231, 235],
             lineWidth: { bottom: 0.25 },
@@ -342,17 +356,18 @@ export async function generateInvoicePdf(input: PdfInvoiceInput): Promise<void> 
             fillColor: [243, 244, 246],
             textColor: [17, 24, 39],
             fontStyle: "bold",
-            fontSize: 8,
+            fontSize: 7.8,
             lineColor: [17, 24, 39],
             lineWidth: { top: 0.5, bottom: 0.7 },
         },
         columnStyles: {
             0: { cellWidth: "auto" },
-            1: { cellWidth: 25 },
-            2: { cellWidth: 14, halign: "center" },
-            3: { cellWidth: 26, halign: "right" },
-            4: { cellWidth: 16, halign: "center" },
-            5: { cellWidth: 28, halign: "right" },
+            1: { cellWidth: 22 },
+            2: { cellWidth: 18, halign: "center" },
+            3: { cellWidth: 18, halign: "center" },
+            4: { cellWidth: 24, halign: "right" },
+            5: { cellWidth: 13, halign: "center" },
+            6: { cellWidth: 26, halign: "right" },
         },
         margin: { left: margin, right: margin },
     });

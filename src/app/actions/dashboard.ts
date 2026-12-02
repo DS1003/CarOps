@@ -144,8 +144,8 @@ export async function getDashboardStats(period: DashboardPeriod = "month") {
             }),
         ]);
 
-        const currentRevenue = invoices.reduce((sum, inv) => sum + inv.amount, 0);
-        const prevRevenue = prevInvoices.reduce((sum, inv) => sum + inv.amount, 0);
+        const currentRevenue = invoices.reduce((sum, inv) => sum + Number(inv.amount), 0);
+        const prevRevenue = prevInvoices.reduce((sum, inv) => sum + Number(inv.amount), 0);
 
         const calculateTrend = (current: number, prev: number) => {
             if (prev === 0) return current > 0 ? "+100%" : "0%";
@@ -198,7 +198,7 @@ export async function getDashboardStats(period: DashboardPeriod = "month") {
 
             const monthlyTotal = historicalInvoices
                 .filter((inv) => inv.date >= mStart && inv.date <= mEnd)
-                .reduce((sum, inv) => sum + inv.amount, 0);
+                .reduce((sum, inv) => sum + Number(inv.amount), 0);
 
             barChartData.push({
                 name: monthName,
@@ -207,12 +207,12 @@ export async function getDashboardStats(period: DashboardPeriod = "month") {
         }
 
         // Payment methods breakdown from real DB paid invoices
-        const totalAllPaid = allPaidInvoices.reduce((s, inv) => s + inv.amount, 0);
+        const totalAllPaid = allPaidInvoices.reduce((s, inv) => s + Number(inv.amount), 0);
         const methodTotals: Record<string, { amount: number; count: number }> = {};
         for (const inv of allPaidInvoices) {
             const m = inv.method || "Non spécifié";
             if (!methodTotals[m]) methodTotals[m] = { amount: 0, count: 0 };
-            methodTotals[m].amount += inv.amount;
+            methodTotals[m].amount += Number(inv.amount);
             methodTotals[m].count += 1;
         }
         const paymentMethodsBreakdown = Object.entries(methodTotals)
@@ -225,7 +225,7 @@ export async function getDashboardStats(period: DashboardPeriod = "month") {
             .sort((a, b) => b.amount - a.amount);
 
         const lowStockProducts = allProducts
-            .filter((p) => p.stock <= p.minStock)
+            .filter((p) => Number(p.stock) <= Number(p.minStock))
             .slice(0, 5);
 
         return {
@@ -262,10 +262,10 @@ export async function getDashboardStats(period: DashboardPeriod = "month") {
                     waitingCount,
                     inProgressCount,
                     unbilledCount: unbilledInterventions.length,
-                    unbilledAmount: unbilledInterventions.reduce((s, i) => s + i.cost, 0),
+                    unbilledAmount: unbilledInterventions.reduce((s, i) => s + Number(i.cost), 0),
                     pendingInvoicesCount: pendingInvoices.length,
-                    pendingInvoicesAmount: pendingInvoices.reduce((s, i) => s + i.amount, 0),
-                    lowStockCount: allProducts.filter((p) => p.stock <= p.minStock).length,
+                    pendingInvoicesAmount: pendingInvoices.reduce((s, i) => s + Number(i.amount), 0),
+                    lowStockCount: allProducts.filter((p) => Number(p.stock) <= Number(p.minStock)).length,
                 },
                 paymentMethodsBreakdown,
                 recentPayments: allPaidInvoices.slice(0, 5).map((inv) => ({
@@ -274,16 +274,18 @@ export async function getDashboardStats(period: DashboardPeriod = "month") {
                     clientName: inv.intervention.client.name,
                     vehicleLabel: `${inv.intervention.vehicle.brand} ${inv.intervention.vehicle.model}`,
                     method: inv.method || "Non spécifié",
-                    amount: inv.amount,
+                    amount: Number(inv.amount),
                     date: inv.date.toISOString(),
                 })),
                 lowStockProducts: lowStockProducts.map((p) => ({
                     id: p.id,
                     name: p.name,
                     category: p.category,
-                    stock: p.stock,
-                    minStock: p.minStock,
-                    price: p.price,
+                    unit: p.unit,
+                    condition: p.condition,
+                    stock: Number(p.stock),
+                    minStock: Number(p.minStock),
+                    price: Number(p.price),
                 })),
                 recentInterventions: interventions.map((int) => ({
                     id: int.id,
@@ -292,7 +294,7 @@ export async function getDashboardStats(period: DashboardPeriod = "month") {
                     vehicle: `${int.vehicle.brand} ${int.vehicle.model}`,
                     status: int.status,
                     date: int.dateIn.toISOString(),
-                    cost: int.cost,
+                    cost: Number(int.cost),
                 })),
                 donutData,
                 barChartData,
@@ -391,12 +393,7 @@ export async function globalSearch(query: string) {
                     id: i.id,
                     title: `${i.customId || i.id.slice(0, 6)} • ${i.client.name}`,
                     subtitle: `${i.type} (${i.status})`,
-                    href:
-                        role === "ADMIN"
-                            ? `/admin/intervention/${i.id}`
-                            : role === "ATELIER"
-                            ? "/atelier"
-                            : `${prefix}/intervention`,
+                    href: `${prefix}/intervention/${i.id}`,
                 })),
             },
         };
@@ -430,7 +427,7 @@ export async function getNotifications() {
             }),
         ]);
 
-        const lowStock = products.filter((p) => p.stock <= p.minStock);
+        const lowStock = products.filter((p) => Number(p.stock) <= Number(p.minStock));
 
         const items: Array<{ id: string; title: string; detail: string; type: "alert" | "info"; href: string }> = [];
 

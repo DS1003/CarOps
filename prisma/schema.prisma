@@ -20,20 +20,24 @@ model Client {
 }
 
 model Vehicle {
-  id            String                @id @default(cuid())
-  brand         String
-  model         String
-  plate         String                @unique
-  year          Int
-  type          String
-  color         String
-  mileage       Int
-  createdAt     DateTime              @default(now())
-  ownerId       String
-  imageUrl      String?
-  interventions Intervention[]
-  reminders     MaintenanceReminder[]
-  owner         Client                @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  id                         String                @id @default(cuid())
+  brand                      String
+  model                      String
+  plate                      String                @unique
+  year                       Int
+  type                       String
+  color                      String
+  mileage                    Int
+  vin                        String?
+  firstRegistrationDate      DateTime?
+  technicalControlValidUntil DateTime?
+  insuranceValidUntil        DateTime?
+  createdAt                  DateTime              @default(now())
+  ownerId                    String
+  imageUrl                   String?
+  interventions              Intervention[]
+  reminders                  MaintenanceReminder[]
+  owner                      Client                @relation(fields: [ownerId], references: [id], onDelete: Cascade)
 }
 
 model MaintenanceReminder {
@@ -56,47 +60,181 @@ model MaintenanceReminder {
 }
 
 model Intervention {
-  id          String    @id @default(cuid())
-  customId    String?   @unique
-  type        String
-  status      String    @default("En attente")
-  dateIn      DateTime  @default(now())
-  dateOut     DateTime?
-  symptoms    String
-  diagnostic  String?
-  cost        Float     @default(0)
-  clientId    String
-  vehicleId   String
-  imageUrl    String?
-  cleanliness String?
-  condition   String?
-  fuelLevel   String?
-  services    Json?
-  products    Json?
-  client      Client    @relation(fields: [clientId], references: [id])
-  vehicle     Vehicle   @relation(fields: [vehicleId], references: [id])
-  invoice     Invoice?
+  id             String                @id @default(cuid())
+  customId       String?               @unique
+  type           String
+  status         String                @default("En attente")
+  dateIn         DateTime              @default(now())
+  dateOut        DateTime?
+  symptoms       String
+  diagnostic     String?
+  cost           Decimal               @default(0) @db.Decimal(12, 2)
+  clientId       String
+  vehicleId      String
+  imageUrl       String?
+  cleanliness    String?
+  condition      String?
+  fuelLevel      String?
+  services       Json?
+  products       Json?
+  client         Client                @relation(fields: [clientId], references: [id])
+  vehicle        Vehicle               @relation(fields: [vehicleId], references: [id])
+  invoice        Invoice?
+  repairOrder    RepairOrder?
+  items          InterventionProduct[]
+  stockMovements StockMovement[]
 }
 
 model Invoice {
   id             String       @id @default(cuid())
   customId       String?      @unique
-  amount         Float
+  amount         Decimal      @db.Decimal(12, 2)
+  paidAmount     Decimal      @default(0) @db.Decimal(12, 2)
   status         String       @default("En attente")
+  isFinalized    Boolean      @default(false)
+  finalizedAt    DateTime?
   date           DateTime     @default(now())
   method         String?
+  itemsSnapshot  Json?
   interventionId String       @unique
   intervention   Intervention @relation(fields: [interventionId], references: [id])
 }
 
+enum ProductCondition {
+  NEUF
+  OCCASION
+}
+
+enum StockMovementType {
+  INITIAL
+  RESTOCK
+  CONSUMPTION
+  SALE
+  ADJUSTMENT
+  RETURN
+  CORRECTION
+}
+
 model Product {
-  id       String @id @default(cuid())
-  name     String
-  category String
-  price    Float
-  stock    Int
-  minStock Int    @default(5)
-  unit     String @default("Pièce")
+  id                String                @id @default(cuid())
+  reference         String?
+  name              String
+  category          String
+  description       String?
+  condition         ProductCondition      @default(NEUF)
+  price             Decimal               @db.Decimal(12, 2)
+  purchasePrice     Decimal               @default(0) @db.Decimal(12, 2)
+  stock             Decimal               @default(0) @db.Decimal(12, 3)
+  minStock          Decimal               @default(5) @db.Decimal(12, 3)
+  unit              String                @default("Unité")
+  containerCapacity Decimal?              @db.Decimal(12, 3)
+  allowDecimal      Boolean               @default(false)
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @default(now()) @updatedAt
+  movements         StockMovement[]
+  interventionItems InterventionProduct[]
+
+  @@index([reference])
+  @@index([condition])
+}
+
+model StockMovement {
+  id             String            @id @default(cuid())
+  productId      String
+  type           StockMovementType
+  quantity       Decimal           @db.Decimal(12, 3)
+  unit           String
+  stockBefore    Decimal           @db.Decimal(12, 3)
+  stockAfter     Decimal           @db.Decimal(12, 3)
+  reason         String?
+  interventionId String?
+  userId         String?
+  userName       String?
+  createdAt      DateTime          @default(now())
+  product        Product           @relation(fields: [productId], references: [id], onDelete: Cascade)
+  intervention   Intervention?     @relation(fields: [interventionId], references: [id], onDelete: SetNull)
+
+  @@index([productId, createdAt])
+  @@index([interventionId])
+  @@index([type])
+}
+
+model InterventionProduct {
+  id               String           @id @default(cuid())
+  interventionId   String
+  productId        String?
+  productName      String
+  productReference String?
+  condition        ProductCondition @default(NEUF)
+  unit             String           @default("Unité")
+  quantity         Decimal          @db.Decimal(12, 3)
+  unitPrice        Decimal          @db.Decimal(12, 2)
+  totalPrice       Decimal          @db.Decimal(12, 2)
+  createdById      String?
+  createdByName    String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  intervention     Intervention     @relation(fields: [interventionId], references: [id], onDelete: Cascade)
+  product          Product?         @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([interventionId])
+  @@index([productId])
+}
+
+model RepairOrder {
+  id                         String              @id @default(cuid())
+  orderNumber                String              @unique
+  interventionId             String              @unique
+  receivedAt                 DateTime            @default(now())
+  clientLastName             String?
+  clientFirstName            String?
+  clientPhone                String?
+  clientAddress              String?
+  vehicleBrand               String?
+  vehicleModel               String?
+  vehiclePlate               String?
+  vehicleVin                 String?
+  vehicleMileage             Int?
+  vehicleFirstRegDate        DateTime?
+  fuelLevel                  String?
+  technicalControlValidUntil DateTime?
+  insuranceValidUntil        DateTime?
+  generalCondition           String              @default("Propre")
+  equipmentInspection        Json?
+  requestedWorks             Json?
+  observations               String?
+  printedAt                  DateTime?
+  printCount                 Int                 @default(0)
+  signedByClient             Boolean             @default(false)
+  signedByDriver             Boolean             @default(false)
+  signedByRepairer           Boolean             @default(false)
+  signedAt                   DateTime?
+  clientSignatureData        String?
+  version                    Int                 @default(1)
+  revisionHistory            Json?
+  createdById                String?
+  createdByName              String?
+  createdAt                  DateTime            @default(now())
+  updatedAt                  DateTime            @updatedAt
+  intervention               Intervention        @relation(fields: [interventionId], references: [id], onDelete: Cascade)
+  annotations                VehicleAnnotation[]
+
+  @@index([orderNumber])
+}
+
+model VehicleAnnotation {
+  id            String      @id @default(cuid())
+  repairOrderId String
+  view          String
+  damageType    String
+  posX          Float
+  posY          Float
+  description   String?
+  comment       String?
+  createdAt     DateTime    @default(now())
+  repairOrder   RepairOrder @relation(fields: [repairOrderId], references: [id], onDelete: Cascade)
+
+  @@index([repairOrderId])
 }
 
 model Service {

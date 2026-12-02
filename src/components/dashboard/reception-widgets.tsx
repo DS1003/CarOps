@@ -10,6 +10,7 @@ import {
     quickReceptionSearch,
 } from "@/app/actions/reception";
 import Link from "next/link";
+import { FeedbackDialog } from "@/components/modals/feedback-dialogs";
 
 export function ValidateArrivalButton({
     interventionId,
@@ -20,6 +21,7 @@ export function ValidateArrivalButton({
 }) {
     const router = useRouter();
     const [loading, setLoading] = useState(false);
+    const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
     if (status !== "En attente") {
         return (
@@ -36,23 +38,33 @@ export function ValidateArrivalButton({
         if (res.success) {
             router.refresh();
         } else {
-            alert(res.error || "Erreur");
+            setErrorMessage(res.error || "Erreur lors de la validation de l'arrivée");
         }
         setLoading(false);
     };
 
     return (
-        <Button
-            onClick={handleValidate}
-            disabled={loading}
-            className="h-9 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
-        >
-            {loading ? (
-                <Loader className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-                "Valider Arrivée"
-            )}
-        </Button>
+        <>
+            <Button
+                onClick={handleValidate}
+                disabled={loading}
+                className="h-9 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
+            >
+                {loading ? (
+                    <Loader className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                    "Valider Arrivée"
+                )}
+            </Button>
+
+            <FeedbackDialog
+                isOpen={!!errorMessage}
+                onClose={() => setErrorMessage(null)}
+                title="Validation impossible"
+                message={errorMessage}
+                variant="error"
+            />
+        </>
     );
 }
 

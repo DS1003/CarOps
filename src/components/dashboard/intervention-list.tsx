@@ -14,8 +14,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { deleteIntervention } from "@/app/actions/interventions";
+import { DeleteConfirmDialog } from "@/components/modals/delete-confirm-dialog";
+import { FeedbackDialog } from "@/components/modals/feedback-dialogs";
 
 const TABS = ["Tous", "En attente", "En cours", "Terminé", "Facturée"];
 
@@ -28,10 +30,20 @@ const STATUS_STYLE: Record<string, { badge: string; dot: string }> = {
 
 export function InterventionList({ initialInterventions }: { initialInterventions: any[] }) {
     const router = useRouter();
+    const pathname = usePathname();
+    const rolePrefix = pathname?.startsWith("/reception")
+        ? "/reception"
+        : pathname?.startsWith("/secretaire")
+          ? "/secretaire"
+          : pathname?.startsWith("/atelier")
+            ? "/atelier"
+            : "/admin";
     const [selectedTab, setSelectedTab] = useState("Tous");
     const [searchTerm, setSearchTerm] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const [deletingId, setDeletingId] = useState<string | null>(null);
+    const [deleteTarget, setDeleteTarget] = useState<{ id: string; label: string } | null>(null);
+    const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const itemsPerPage = 6;
 
     const filteredInterventions = initialInterventions.filter((int) => {
@@ -53,12 +65,18 @@ export function InterventionList({ initialInterventions }: { initialIntervention
         currentPage * itemsPerPage
     );
 
-    const handleDelete = async (id: string, label: string) => {
-        if (!confirm(`Supprimer le dossier ${label} ? Cette action est irréversible.`)) return;
-        setDeletingId(id);
-        const res = await deleteIntervention(id);
+    const handleDelete = (id: string, label: string) => {
+        setDeleteTarget({ id, label });
+    };
+
+    const confirmDelete = async () => {
+        if (!deleteTarget) return;
+        const target = deleteTarget;
+        setDeleteTarget(null);
+        setDeletingId(target.id);
+        const res = await deleteIntervention(target.id);
         if (!res.success) {
-            alert(res.error || "Erreur lors de la suppression");
+            setErrorMessage(res.error || "Erreur lors de la suppression");
         } else {
             router.refresh();
         }
@@ -152,6 +170,11 @@ export function InterventionList({ initialInterventions }: { initialIntervention
                                                 Dossier
                                             </span>
                                             <div className="text-base font-bold text-gray-900">{code}</div>
+                                            {int.repairOrder?.orderNumber && (
+                                                <div className="text-[10px] font-mono font-semibold text-gray-500 mt-0.5">
+                                                    {int.repairOrder.orderNumber}
+                                                </div>
+                                            )}
                                         </div>
                                         <span
                                             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border ${statusMeta.badge}`}
@@ -223,7 +246,7 @@ export function InterventionList({ initialInterventions }: { initialIntervention
                                             <Trash className="h-4 w-4" />
                                         </Button>
                                         <Button
-                                            onClick={() => router.push(`/admin/intervention/${int.id}`)}
+                                            onClick={() => router.push(`${rolePrefix}/intervention/${int.id}`)}
                                             className="h-10 px-4 rounded-xl bg-gray-900 hover:bg-black text-white font-semibold text-xs gap-1.5"
                                         >
                                             Piloter <ArrowRight className="h-3.5 w-3.5" />
@@ -244,6 +267,26 @@ export function InterventionList({ initialInterventions }: { initialIntervention
                     className="pt-2"
                 />
             )}
+
+            <DeleteConfirmDialog
+                isOpen={!!deleteTarget}
+                onClose={() => setDeleteTarget(null)}
+                onConfirm={confirmDelete}
+                title="Supprimer le dossier"
+                description={
+                    deleteTarget
+                        ? `Supprimer le dossier ${deleteTarget.label} ? Cette action est irréversible.`
+                        : ""
+                }
+            />
+
+            <FeedbackDialog
+                isOpen={!!errorMessage}
+                onClose={() => setErrorMessage(null)}
+                title="Suppression impossible"
+                message={errorMessage}
+                variant="error"
+            />
         </div>
     );
 }

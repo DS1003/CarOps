@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog } from "@/components/ui/dialog";
 import { PaymentMethodSelector } from "@/components/ui/payment-method-selector";
+import { FeedbackDialog } from "@/components/modals/feedback-dialogs";
 import { useRouter } from "next/navigation";
 import { updateInvoiceStatus } from "@/app/actions/invoices";
 import { generateInvoicePdf } from "@/lib/pdf-invoice";
@@ -52,6 +53,7 @@ export function InvoiceList({
     const [payMethod, setPayMethod] = useState("CB");
     const [payDate, setPayDate] = useState(() => getDefaultDateTimeLocal());
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
     const statusCounts: Record<string, number> = {
         Toutes: initialInvoices.length,
@@ -134,14 +136,33 @@ export function InvoiceList({
                     mileage: inv.intervention.vehicle.mileage,
                 }
                 : null,
-            lines: [
-                {
-                    description: inv.intervention?.type || "Intervention atelier",
-                    category: "Prestation",
-                    quantity: 1,
-                    unitPriceHT: (inv.amount || 0) / 1.2,
-                },
-            ],
+            lines:
+                Array.isArray(inv.itemsSnapshot) && inv.itemsSnapshot.length > 0
+                    ? inv.itemsSnapshot.map((l: any) => ({
+                          description: l.description,
+                          category: l.category || "Article",
+                          condition: l.condition || null,
+                          unit: l.unit || null,
+                          quantity: Number(l.quantity) || 1,
+                          unitPriceHT: Number(l.unitPriceHT ?? Number(l.unitPrice || 0) / 1.2),
+                      }))
+                    : Array.isArray(inv.intervention?.items) && inv.intervention.items.length > 0
+                      ? inv.intervention.items.map((it: any) => ({
+                            description: it.productName,
+                            category: "Pièce / Produit",
+                            condition: it.condition === "OCCASION" ? "Occasion" : "Neuf",
+                            unit: it.unit || "Unité",
+                            quantity: Number(it.quantity) || 1,
+                            unitPriceHT: Number(it.unitPrice || 0) / 1.2,
+                        }))
+                      : [
+                            {
+                                description: inv.intervention?.type || "Intervention atelier",
+                                category: "Prestation",
+                                quantity: 1,
+                                unitPriceHT: (inv.amount || 0) / 1.2,
+                            },
+                        ],
             totalAmount: inv.amount || 0,
             notes: inv.intervention?.symptoms,
         });
@@ -162,7 +183,7 @@ export function InvoiceList({
         });
         setIsSubmitting(false);
         if (!res.success) {
-            alert(res.error || "Erreur lors de la mise à jour");
+            setErrorMessage(res.error || "Erreur lors de la mise à jour");
         } else {
             setPayingInvoice(null);
             router.refresh();
@@ -506,6 +527,14 @@ export function InvoiceList({
                     </div>
                 )}
             </Dialog>
+
+            <FeedbackDialog
+                isOpen={!!errorMessage}
+                onClose={() => setErrorMessage(null)}
+                title="Mise à jour impossible"
+                message={errorMessage}
+                variant="error"
+            />
         </div>
     );
 }

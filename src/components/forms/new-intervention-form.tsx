@@ -27,7 +27,29 @@ import {
 import { createIntervention } from "@/app/actions/interventions";
 import { createClient } from "@/app/actions/clients";
 import { createVehicleQuick } from "@/app/actions/vehicles";
+import { FeedbackDialog } from "@/components/modals/feedback-dialogs";
 import { cn } from "@/lib/utils";
+import {
+    FUEL_LEVELS,
+    GENERAL_CONDITIONS,
+    EQUIPMENT_STATES,
+    buildDefaultEquipmentInspection,
+    buildDefaultRequestedWorks,
+    splitFullName,
+    EquipmentInspectionEntry,
+    RequestedWorkEntry,
+    VehicleAnnotationData,
+} from "@/lib/repair-order";
+import {
+    formatQuantityWithUnit,
+    getConditionBadgeClass,
+    getConditionLabel,
+    getUnitSymbol,
+    isDecimalUnit,
+    parseDecimalInput,
+    roundQty,
+} from "@/lib/inventory";
+import { VehicleInspectionDiagrams } from "@/components/repair-order/vehicle-inspection-diagrams";
 
 const PAYMENT_METHODS = [
     { id: "Espèces", label: "Espèces" },
@@ -60,6 +82,7 @@ export function NewInterventionForm({
     const router = useRouter();
     const [step, setStep] = useState(preSelectedClientId ? 2 : 1);
     const [isLoading, setIsLoading] = useState(false);
+    const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const [clients, setClients] = useState(initialClients);
     const [vehicles, setVehicles] = useState(initialVehicles);
     const services = initialServices;
@@ -70,15 +93,49 @@ export function NewInterventionForm({
         clientId: preSelectedClientId || "",
         vehicleId: "",
         selectedServices: [] as string[],
-        addedProducts: [] as { id: string; name: string; price: number; quantity: number }[],
+        addedProducts: [] as {
+            id: string;
+            name: string;
+            reference?: string | null;
+            condition?: string;
+            unit: string;
+            allowDecimal: boolean;
+            price: number;
+            quantity: number;
+            stock: number;
+        }[],
         symptoms: "",
         dateIn: getDefaultDateTimeLocal(),
-        condition: "Bon état",
+        condition: "Propre",
         cleanliness: "Propre",
-        fuelLevel: "50%",
+        fuelLevel: "1/2",
         paymentMethod: "Espèces",
         paymentStatus: "À la livraison",
     });
+
+    // Repair Order / Constat de réception state
+    const [roData, setRoData] = useState({
+        clientLastName: "",
+        clientFirstName: "",
+        clientPhone: "",
+        clientAddress: "",
+        vehicleBrand: "",
+        vehicleModel: "",
+        vehiclePlate: "",
+        vehicleVin: "",
+        vehicleMileage: 0,
+        vehicleFirstRegDate: "",
+        technicalControlValidUntil: "",
+        insuranceValidUntil: "",
+        generalCondition: "Propre" as "Propre" | "Sale" | "Très sale",
+        fuelLevel: "1/2" as "1/4" | "1/2" | "3/4" | "4/4",
+        equipmentInspection: buildDefaultEquipmentInspection() as EquipmentInspectionEntry[],
+        requestedWorks: buildDefaultRequestedWorks() as RequestedWorkEntry[],
+        observations: "",
+        annotations: [] as VehicleAnnotationData[],
+    });
+
+    const [productConditionFilter, setProductConditionFilter] = useState<"ALL" | "NEUF" | "OCCASION">("ALL");
 
     // Validation Errors
     const [clientErrors, setClientErrors] = useState<FieldErrors<"name" | "phone">>({});
@@ -122,11 +179,19 @@ export function NewInterventionForm({
 
     const filteredProducts = useMemo(() => {
         const q = productSearch.toLowerCase().trim();
-        if (!q) return products;
-        return products.filter(
-            (p) => p.name.toLowerCase().includes(q) || (p.category || "").toLowerCase().includes(q)
-        );
-    }, [products, productSearch]);
+        return products.filter((p) => {
+            const cond = p.condition === "OCCASION" ? "OCCASION" : "NEUF";
+            if (productConditionFilter !== "ALL" && cond !== productConditionFilter) return false;
+            if (!q) return true;
+            const condLabel = getConditionLabel(cond).toLowerCase();
+            return (
+                p.name.toLowerCase().includes(q) ||
+                (p.reference || "").toLowerCase().includes(q) ||
+                (p.category || "").toLowerCase().includes(q) ||
+                condLabel.includes(q)
+            );
+        });
+    }, [products, productSearch, productConditionFilter]);
 
     const filteredClients = useMemo(() => {
         const q = clientSearch.toLowerCase().trim();
@@ -187,23 +252,69 @@ export function NewInterventionForm({
         });
     };
 
+    const selectClient = (client: any) => {
+        const split = splitFullName(client.name);
+        setFormData((prev) => ({
+            ...prev,
+            clientId: client.id,
+            vehicleId: "",
+        }));
+        setRoData((prev) => ({
+            ...prev,
+            clientLastName: split.lastName,
+            clientFirstName: split.firstName,
+            clientPhone: client.phone || "",
+            clientAddress: [client.address, client.city].filter(Boolean).join(", "),
+        }));
+    };
+
+    const selectVehicle = (v: any) => {
+        setFormData((prev) => ({ ...prev, vehicleId: v.id }));
+        setRoData((prev) => ({
+            ...prev,
+            vehicleBrand: v.brand || "",
+            vehicleModel: v.model || "",
+            vehiclePlate: v.plate || "",
+            vehicleVin: v.vin || "",
+            vehicleMileage: Number(v.mileage) || 0,
+            vehicleFirstRegDate: v.firstRegistrationDate ? String(v.firstRegistrationDate).slice(0, 10) : "",
+            technicalControlValidUntil: v.technicalControlValidUntil ? String(v.technicalControlValidUntil).slice(0, 10) : "",
+            insuranceValidUntil: v.insuranceValidUntil ? String(v.insuranceValidUntil).slice(0, 10) : "",
+        }));
+    };
+
     const addProduct = (product: any) => {
+        const allowDecimal = isDecimalUnit(product.unit, product.allowDecimal);
+        const defaultStep = allowDecimal && product.stock < 1 ? roundQty(product.stock) : 1;
         setFormData((prev) => {
             const existing = prev.addedProducts.find((p) => p.id === product.id);
             if (existing) {
-                if (existing.quantity >= product.stock) return prev;
+                const inc = allowDecimal ? 0.5 : 1;
+                const nextQty = roundQty(existing.quantity + inc);
+                if (nextQty > product.stock) return prev;
                 return {
                     ...prev,
                     addedProducts: prev.addedProducts.map((p) =>
-                        p.id === product.id ? { ...p, quantity: p.quantity + 1 } : p
+                        p.id === product.id ? { ...p, quantity: nextQty } : p
                     ),
                 };
             }
+            if (product.stock <= 0) return prev;
             return {
                 ...prev,
                 addedProducts: [
                     ...prev.addedProducts,
-                    { id: product.id, name: product.name, price: product.price, quantity: 1 },
+                    {
+                        id: product.id,
+                        name: product.name,
+                        reference: product.reference,
+                        condition: product.condition || "NEUF",
+                        unit: product.unit || "Unité",
+                        allowDecimal,
+                        price: Number(product.price) || 0,
+                        quantity: defaultStep,
+                        stock: Number(product.stock) || 0,
+                    },
                 ],
             };
         });
@@ -216,15 +327,29 @@ export function NewInterventionForm({
         }));
     };
 
-    const updateProductQty = (id: string, delta: number) => {
-        const stockLimit = products.find((pr) => pr.id === id)?.stock ?? 999;
+    const updateProductQty = (id: string, deltaDirection: 1 | -1) => {
         setFormData((prev) => ({
             ...prev,
-            addedProducts: prev.addedProducts.map((p) =>
-                p.id === id
-                    ? { ...p, quantity: Math.min(stockLimit, Math.max(1, p.quantity + delta)) }
-                    : p
-            ),
+            addedProducts: prev.addedProducts.map((p) => {
+                if (p.id !== id) return p;
+                const step = p.allowDecimal ? 0.5 : 1;
+                const next = roundQty(p.quantity + deltaDirection * step);
+                const clamped = Math.min(p.stock, Math.max(p.allowDecimal ? 0.5 : 1, next));
+                return { ...p, quantity: clamped };
+            }),
+        }));
+    };
+
+    const setProductExactQty = (id: string, rawVal: string) => {
+        const parsed = parseDecimalInput(rawVal);
+        if (!Number.isFinite(parsed) || parsed <= 0) return;
+        setFormData((prev) => ({
+            ...prev,
+            addedProducts: prev.addedProducts.map((p) => {
+                if (p.id !== id) return p;
+                const rounded = p.allowDecimal ? roundQty(parsed) : Math.max(1, Math.round(parsed));
+                return { ...p, quantity: Math.min(p.stock, rounded) };
+            }),
         }));
     };
 
@@ -240,11 +365,11 @@ export function NewInterventionForm({
         const result = await createClient({ ...newClient, city: "Dakar", email: "" });
         if (result.success && result.data) {
             setClients([result.data, ...clients]);
-            setFormData({ ...formData, clientId: result.data.id, vehicleId: "" });
+            selectClient(result.data);
             setNewClient({ name: "", phone: "", address: "" });
             setShowNewClientForm(false);
         } else {
-            alert(result.error || "Erreur lors de la création du client");
+            setErrorMessage(result.error || "Erreur lors de la création du client");
         }
         setIsLoading(false);
     };
@@ -261,7 +386,7 @@ export function NewInterventionForm({
         const result = await createVehicleQuick({ ...newVehicle, ownerId: formData.clientId });
         if (result.success && result.data) {
             setVehicles([result.data, ...vehicles]);
-            setFormData({ ...formData, vehicleId: result.data.id });
+            selectVehicle(result.data);
             setNewVehicle({
                 brand: "",
                 model: "",
@@ -273,7 +398,7 @@ export function NewInterventionForm({
             });
             setShowNewVehicleForm(false);
         } else {
-            alert(result.error || "Erreur lors de l'ajout du véhicule");
+            setErrorMessage(result.error || "Erreur lors de l'ajout du véhicule");
         }
         setIsLoading(false);
     };
@@ -295,15 +420,42 @@ export function NewInterventionForm({
         setIsLoading(true);
         const result = await createIntervention({
             ...formData,
+            condition: roData.generalCondition,
+            cleanliness: roData.generalCondition,
+            fuelLevel: roData.fuelLevel,
             cost: totalCost,
+            repairOrder: {
+                receivedAt: formData.dateIn ? new Date(formData.dateIn).toISOString() : undefined,
+                clientLastName: roData.clientLastName || null,
+                clientFirstName: roData.clientFirstName || null,
+                clientPhone: roData.clientPhone || null,
+                clientAddress: roData.clientAddress || null,
+                vehicleBrand: roData.vehicleBrand || selectedVehicle?.brand || null,
+                vehicleModel: roData.vehicleModel || selectedVehicle?.model || null,
+                vehiclePlate: roData.vehiclePlate || selectedVehicle?.plate || null,
+                vehicleVin: roData.vehicleVin || null,
+                vehicleMileage: Number(roData.vehicleMileage) || 0,
+                vehicleFirstRegDate: roData.vehicleFirstRegDate || null,
+                fuelLevel: roData.fuelLevel,
+                technicalControlValidUntil: roData.technicalControlValidUntil || null,
+                insuranceValidUntil: roData.insuranceValidUntil || null,
+                generalCondition: roData.generalCondition,
+                equipmentInspection: roData.equipmentInspection,
+                requestedWorks: roData.requestedWorks,
+                observations: roData.observations.trim() || formData.symptoms,
+                annotations: roData.annotations,
+            },
         });
-        if (result.success) {
+        if (result.success && result.data) {
             const path = window.location.pathname;
-            if (path.includes("/admin")) router.push("/admin/intervention");
-            else if (path.includes("/secretaire")) router.push("/secretaire/intervention");
-            else router.push("/reception/intervention");
+            const prefix = path.includes("/admin")
+                ? "/admin"
+                : path.includes("/secretaire")
+                  ? "/secretaire"
+                  : "/reception";
+            router.push(`${prefix}/intervention/${result.data.id}?or=preview`);
         } else {
-            alert(result.error || "Erreur lors de la création de l'intervention");
+            setErrorMessage(result.error || "Erreur lors de la création de l'intervention");
             setIsLoading(false);
         }
     };
@@ -504,13 +656,7 @@ export function NewInterventionForm({
                                                 <button
                                                     key={client.id}
                                                     type="button"
-                                                    onClick={() =>
-                                                        setFormData({
-                                                            ...formData,
-                                                            clientId: client.id,
-                                                            vehicleId: "",
-                                                        })
-                                                    }
+                                                    onClick={() => selectClient(client)}
                                                     className={cn(
                                                         "w-full flex items-center justify-between p-4 rounded-xl border transition-all text-left cursor-pointer",
                                                         isSelected
@@ -717,7 +863,7 @@ export function NewInterventionForm({
                                                     <button
                                                         key={v.id}
                                                         type="button"
-                                                        onClick={() => setFormData({ ...formData, vehicleId: v.id })}
+                                                        onClick={() => selectVehicle(v)}
                                                         className={cn(
                                                             "flex items-center justify-between gap-3 p-4 rounded-xl border transition-all text-left cursor-pointer",
                                                             isSelected
@@ -755,27 +901,172 @@ export function NewInterventionForm({
                             )}
                         </div>
 
-                        {/* Reception Audit */}
-                        <div className="bg-white rounded-2xl border border-gray-200/80 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)] p-5 sm:p-6 space-y-5">
-                            <div className="flex items-center gap-2.5">
-                                <div className="h-9 w-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-                                    <ShieldCheck className="h-4 w-4" />
+                        {/* Reception & Constat Initial (Ordre de Réparation) */}
+                        <div className="bg-white rounded-2xl border border-gray-200/80 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)] p-5 sm:p-6 space-y-6">
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                                <div className="flex items-center gap-2.5">
+                                    <div className="h-9 w-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
+                                        <ShieldCheck className="h-4 w-4" />
+                                    </div>
+                                    <div>
+                                        <h3 className="text-base font-bold text-gray-900">
+                                            Réception &amp; Ordre de Réparation
+                                        </h3>
+                                        <p className="text-xs text-gray-500">
+                                            Champs préremplis depuis le client et le véhicule — modifiables pour ce constat.
+                                        </p>
+                                    </div>
                                 </div>
-                                <h3 className="text-base font-bold text-gray-900">Expertise Réception</h3>
                             </div>
 
-                            <div className="grid sm:grid-cols-3 gap-4">
+                            {/* Coordonnées client sur le bon (sans altérer la fiche client) */}
+                            <div className="p-4 rounded-2xl bg-gray-50/70 border border-gray-200/70 space-y-3">
+                                <div className="text-xs font-bold uppercase tracking-wider text-gray-500">
+                                    Client sur l&apos;ordre de réparation
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div className="space-y-1">
+                                        <label className="text-[11px] font-semibold text-gray-600">Nom</label>
+                                        <Input
+                                            value={roData.clientLastName}
+                                            onChange={(e) => setRoData({ ...roData, clientLastName: e.target.value })}
+                                            placeholder="Nom"
+                                            className="h-10 rounded-xl bg-white border-gray-200 text-xs"
+                                        />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <label className="text-[11px] font-semibold text-gray-600">Prénom(s)</label>
+                                        <Input
+                                            value={roData.clientFirstName}
+                                            onChange={(e) => setRoData({ ...roData, clientFirstName: e.target.value })}
+                                            placeholder="Prénom(s)"
+                                            className="h-10 rounded-xl bg-white border-gray-200 text-xs"
+                                        />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <label className="text-[11px] font-semibold text-gray-600">Téléphone portable</label>
+                                        <Input
+                                            value={roData.clientPhone}
+                                            onChange={(e) => setRoData({ ...roData, clientPhone: e.target.value })}
+                                            placeholder="77 000 00 00"
+                                            className="h-10 rounded-xl bg-white border-gray-200 text-xs"
+                                        />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <label className="text-[11px] font-semibold text-gray-600">Adresse</label>
+                                        <Input
+                                            value={roData.clientAddress}
+                                            onChange={(e) => setRoData({ ...roData, clientAddress: e.target.value })}
+                                            placeholder="Adresse client"
+                                            className="h-10 rounded-xl bg-white border-gray-200 text-xs"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Informations de réception du véhicule */}
+                            <div className="space-y-3">
+                                <div className="text-xs font-bold uppercase tracking-wider text-gray-500">
+                                    Informations techniques à la réception
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                                    <div className="space-y-1">
+                                        <label className="text-[11px] font-semibold text-gray-600">Marque</label>
+                                        <Input
+                                            value={roData.vehicleBrand}
+                                            onChange={(e) => setRoData({ ...roData, vehicleBrand: e.target.value })}
+                                            className="h-10 rounded-xl bg-gray-50/70 border-gray-200 text-xs"
+                                        />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <label className="text-[11px] font-semibold text-gray-600">Modèle</label>
+                                        <Input
+                                            value={roData.vehicleModel}
+                                            onChange={(e) => setRoData({ ...roData, vehicleModel: e.target.value })}
+                                            className="h-10 rounded-xl bg-gray-50/70 border-gray-200 text-xs"
+                                        />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <label className="text-[11px] font-semibold text-gray-600">Immatriculation</label>
+                                        <Input
+                                            value={roData.vehiclePlate}
+                                            onChange={(e) => setRoData({ ...roData, vehiclePlate: e.target.value.toUpperCase() })}
+                                            className="h-10 rounded-xl bg-gray-50/70 border-gray-200 text-xs font-mono"
+                                        />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <label className="text-[11px] font-semibold text-gray-600">N° de série / VIN</label>
+                                        <Input
+                                            value={roData.vehicleVin}
+                                            onChange={(e) => setRoData({ ...roData, vehicleVin: e.target.value.toUpperCase() })}
+                                            placeholder="Ex: VF1RFA00..."
+                                            className="h-10 rounded-xl bg-gray-50/70 border-gray-200 text-xs font-mono"
+                                        />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <label className="text-[11px] font-semibold text-gray-600">Kilométrage</label>
+                                        <Input
+                                            type="number"
+                                            min="0"
+                                            value={roData.vehicleMileage}
+                                            onChange={(e) =>
+                                                setRoData({ ...roData, vehicleMileage: parseInt(e.target.value) || 0 })
+                                            }
+                                            className="h-10 rounded-xl bg-gray-50/70 border-gray-200 text-xs"
+                                        />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <label className="text-[11px] font-semibold text-gray-600">Date 1ère mise en circulation</label>
+                                        <Input
+                                            type="date"
+                                            value={roData.vehicleFirstRegDate}
+                                            onChange={(e) => setRoData({ ...roData, vehicleFirstRegDate: e.target.value })}
+                                            className="h-10 rounded-xl bg-gray-50/70 border-gray-200 text-xs"
+                                        />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <label className="text-[11px] font-semibold text-gray-600">Validité contrôle technique</label>
+                                        <Input
+                                            type="date"
+                                            value={roData.technicalControlValidUntil}
+                                            onChange={(e) =>
+                                                setRoData({ ...roData, technicalControlValidUntil: e.target.value })
+                                            }
+                                            className="h-10 rounded-xl bg-gray-50/70 border-gray-200 text-xs"
+                                        />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <label className="text-[11px] font-semibold text-gray-600">Validité assurance</label>
+                                        <Input
+                                            type="date"
+                                            value={roData.insuranceValidUntil}
+                                            onChange={(e) =>
+                                                setRoData({ ...roData, insuranceValidUntil: e.target.value })
+                                            }
+                                            className="h-10 rounded-xl bg-gray-50/70 border-gray-200 text-xs"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* État général & Niveau de carburant */}
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div className="space-y-2">
-                                    <label className="text-xs font-semibold text-gray-600">État carrosserie</label>
-                                    <div className="grid grid-cols-2 gap-1.5 p-1 bg-gray-100 rounded-xl">
-                                        {["Bon état", "Endommagé"].map((opt) => (
+                                    <label className="text-xs font-semibold text-gray-600">
+                                        État général à la réception *
+                                    </label>
+                                    <div className="grid grid-cols-3 gap-1.5 p-1 bg-gray-100 rounded-xl">
+                                        {GENERAL_CONDITIONS.map((opt) => (
                                             <button
                                                 key={opt}
                                                 type="button"
-                                                onClick={() => setFormData({ ...formData, condition: opt })}
+                                                onClick={() => {
+                                                    setRoData({ ...roData, generalCondition: opt });
+                                                    setFormData({ ...formData, condition: opt, cleanliness: opt });
+                                                }}
                                                 className={cn(
-                                                    "py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer",
-                                                    formData.condition === opt
+                                                    "py-2.5 text-xs font-semibold rounded-lg transition-all cursor-pointer",
+                                                    roData.generalCondition === opt
                                                         ? "bg-gray-900 text-white shadow-xs"
                                                         : "text-gray-600 hover:text-gray-900"
                                                 )}
@@ -787,45 +1078,157 @@ export function NewInterventionForm({
                                 </div>
 
                                 <div className="space-y-2">
-                                    <label className="text-xs font-semibold text-gray-600">Propreté</label>
-                                    <div className="grid grid-cols-2 gap-1.5 p-1 bg-gray-100 rounded-xl">
-                                        {["Propre", "Sale"].map((opt) => (
+                                    <label className="text-xs font-semibold text-gray-600">
+                                        Niveau de carburant
+                                    </label>
+                                    <div className="grid grid-cols-4 gap-1.5 p-1 bg-gray-100 rounded-xl">
+                                        {FUEL_LEVELS.map((opt) => (
                                             <button
                                                 key={opt}
                                                 type="button"
-                                                onClick={() => setFormData({ ...formData, cleanliness: opt })}
+                                                onClick={() => {
+                                                    setRoData({ ...roData, fuelLevel: opt });
+                                                    setFormData({ ...formData, fuelLevel: opt });
+                                                }}
                                                 className={cn(
-                                                    "py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer",
-                                                    formData.cleanliness === opt
-                                                        ? "bg-gray-900 text-white shadow-xs"
-                                                        : "text-gray-600 hover:text-gray-900"
-                                                )}
-                                            >
-                                                {opt}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
-
-                                <div className="space-y-2">
-                                    <label className="text-xs font-semibold text-gray-600">Niveau carburant</label>
-                                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 bg-gray-100 rounded-xl">
-                                        {["0%", "25%", "50%", "100%"].map((opt) => (
-                                            <button
-                                                key={opt}
-                                                type="button"
-                                                onClick={() => setFormData({ ...formData, fuelLevel: opt })}
-                                                className={cn(
-                                                    "py-2.5 sm:py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer",
-                                                    formData.fuelLevel === opt
+                                                    "py-2.5 text-xs font-semibold rounded-lg transition-all cursor-pointer",
+                                                    roData.fuelLevel === opt
                                                         ? "bg-primary text-white shadow-xs"
                                                         : "text-gray-600 hover:text-gray-900"
                                                 )}
                                             >
-                                                {opt === "0%" ? "R" : opt === "100%" ? "P" : opt}
+                                                {opt}
                                             </button>
                                         ))}
                                     </div>
+                                </div>
+                            </div>
+
+                            {/* Inspection visuelle avec 4 schémas */}
+                            <div className="pt-2 border-t border-gray-100 space-y-3">
+                                <div className="text-xs font-bold uppercase tracking-wider text-gray-500">
+                                    Inspection visuelle carrosserie (4 vues)
+                                </div>
+                                <VehicleInspectionDiagrams
+                                    annotations={roData.annotations}
+                                    onChange={(next) => setRoData({ ...roData, annotations: next })}
+                                />
+                            </div>
+
+                            {/* Grille d'inspection des équipements */}
+                            <div className="pt-2 border-t border-gray-100 space-y-3">
+                                <div className="text-xs font-bold uppercase tracking-wider text-gray-500">
+                                    Inspection des équipements
+                                </div>
+                                <div className="divide-y divide-gray-100 border border-gray-200/80 rounded-2xl overflow-hidden">
+                                    {roData.equipmentInspection.map((eq, idx) => (
+                                        <div
+                                            key={eq.key}
+                                            className="p-3 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                                        >
+                                            <span className="text-xs font-bold text-gray-900 sm:w-36 shrink-0">
+                                                {eq.label}
+                                            </span>
+                                            <div className="grid grid-cols-3 gap-1.5 p-1 bg-gray-100 rounded-xl sm:w-56 shrink-0">
+                                                {EQUIPMENT_STATES.map((st) => (
+                                                    <button
+                                                        key={st}
+                                                        type="button"
+                                                        onClick={() =>
+                                                            setRoData((prev) => ({
+                                                                ...prev,
+                                                                equipmentInspection: prev.equipmentInspection.map((item, i) =>
+                                                                    i === idx ? { ...item, status: st } : item
+                                                                ),
+                                                            }))
+                                                        }
+                                                        className={cn(
+                                                            "py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer",
+                                                            eq.status === st
+                                                                ? st === "Bon"
+                                                                    ? "bg-emerald-600 text-white"
+                                                                    : st === "Moyen"
+                                                                      ? "bg-amber-500 text-white"
+                                                                      : "bg-rose-600 text-white"
+                                                                : "text-gray-600 hover:text-gray-900"
+                                                        )}
+                                                    >
+                                                        {st}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                            <Input
+                                                value={eq.note || ""}
+                                                onChange={(e) =>
+                                                    setRoData((prev) => ({
+                                                        ...prev,
+                                                        equipmentInspection: prev.equipmentInspection.map((item, i) =>
+                                                            i === idx ? { ...item, note: e.target.value } : item
+                                                        ),
+                                                    }))
+                                                }
+                                                placeholder="Remarque (facultatif)..."
+                                                className="h-9 text-xs rounded-xl bg-gray-50 border-gray-200 sm:flex-1"
+                                            />
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Travaux et éléments à contrôler */}
+                            <div className="pt-2 border-t border-gray-100 space-y-3">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <span className="text-xs font-bold uppercase tracking-wider text-gray-500">
+                                        Travaux demandés &amp; éléments à contrôler
+                                    </span>
+                                    <span className="text-[11px] text-gray-400">
+                                        Constat initial (facturation définie à l&apos;étape Services)
+                                    </span>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                                    {roData.requestedWorks.map((wrk, idx) => (
+                                        <div
+                                            key={wrk.key}
+                                            className={cn(
+                                                "p-3 rounded-xl border transition-all space-y-2",
+                                                wrk.checked
+                                                    ? "border-primary bg-primary/5"
+                                                    : "border-gray-200/80 bg-gray-50/40"
+                                            )}
+                                        >
+                                            <label className="flex items-center gap-2.5 cursor-pointer select-none">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={wrk.checked}
+                                                    onChange={(e) =>
+                                                        setRoData((prev) => ({
+                                                            ...prev,
+                                                            requestedWorks: prev.requestedWorks.map((item, i) =>
+                                                                i === idx ? { ...item, checked: e.target.checked } : item
+                                                            ),
+                                                        }))
+                                                    }
+                                                    className="h-4 w-4 accent-primary rounded"
+                                                />
+                                                <span className="text-xs font-bold text-gray-900">{wrk.label}</span>
+                                            </label>
+                                            {wrk.checked && (
+                                                <Input
+                                                    value={wrk.details || ""}
+                                                    onChange={(e) =>
+                                                        setRoData((prev) => ({
+                                                            ...prev,
+                                                            requestedWorks: prev.requestedWorks.map((item, i) =>
+                                                                i === idx ? { ...item, details: e.target.value } : item
+                                                            ),
+                                                        }))
+                                                    }
+                                                    placeholder="Précisions..."
+                                                    className="h-8 text-xs rounded-lg bg-white border-gray-200"
+                                                />
+                                            )}
+                                        </div>
+                                    ))}
                                 </div>
                             </div>
 
@@ -930,17 +1333,41 @@ export function NewInterventionForm({
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                 <div className="flex items-center gap-2">
                                     <Box className="h-4 w-4 text-primary" />
-                                    <h3 className="text-base font-bold text-gray-900">Pièces & Consommables</h3>
+                                    <h3 className="text-base font-bold text-gray-900">Pièces &amp; Consommables</h3>
                                 </div>
-                                <div className="relative w-full sm:w-60">
+                                <div className="relative w-full sm:w-64">
                                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 h-3.5 w-3.5" />
                                     <Input
-                                        placeholder="Rechercher une pièce..."
+                                        placeholder="Nom, référence SKU, neuf/occasion..."
                                         value={productSearch}
                                         onChange={(e) => setProductSearch(e.target.value)}
                                         className="pl-8 h-9 text-xs rounded-xl bg-gray-50/70 border-gray-200"
                                     />
                                 </div>
+                            </div>
+
+                            <div className="flex flex-wrap gap-1.5">
+                                {(
+                                    [
+                                        { id: "ALL", label: "Tous" },
+                                        { id: "NEUF", label: "Neufs" },
+                                        { id: "OCCASION", label: "Occasion" },
+                                    ] as const
+                                ).map((tab) => (
+                                    <button
+                                        key={tab.id}
+                                        type="button"
+                                        onClick={() => setProductConditionFilter(tab.id)}
+                                        className={cn(
+                                            "px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer",
+                                            productConditionFilter === tab.id
+                                                ? "bg-gray-900 text-white"
+                                                : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                                        )}
+                                    >
+                                        {tab.label}
+                                    </button>
+                                ))}
                             </div>
 
                             <div className="grid sm:grid-cols-2 gap-2.5 max-h-[260px] overflow-y-auto pr-1.5 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-gray-200 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-gray-300">
@@ -953,11 +1380,21 @@ export function NewInterventionForm({
                                         className="flex items-center justify-between p-3.5 rounded-xl bg-gray-50/60 hover:bg-white border border-gray-200/70 transition-all text-left disabled:opacity-50 cursor-pointer"
                                     >
                                         <div className="min-w-0 pr-2">
-                                            <div className="font-semibold text-sm text-gray-900 truncate">{p.name}</div>
+                                            <div className="flex items-center gap-1.5 flex-wrap">
+                                                <span className="font-semibold text-sm text-gray-900 truncate">{p.name}</span>
+                                                <span
+                                                    className={cn(
+                                                        "px-1.5 py-0.5 rounded text-[10px] font-bold border shrink-0",
+                                                        getConditionBadgeClass(p.condition)
+                                                    )}
+                                                >
+                                                    {getConditionLabel(p.condition)}
+                                                </span>
+                                            </div>
                                             <div className="text-xs text-gray-500 mt-0.5">
-                                                {Number(p.price).toLocaleString("fr-FR")} F CFA •{" "}
+                                                {Number(p.price).toLocaleString("fr-FR")} F CFA / {getUnitSymbol(p.unit)} •{" "}
                                                 <span className={p.stock <= 0 ? "text-rose-600 font-semibold" : ""}>
-                                                    Stock: {p.stock}
+                                                    Stock: {formatQuantityWithUnit(Number(p.stock), p.unit)}
                                                 </span>
                                             </div>
                                         </div>
@@ -1029,7 +1466,12 @@ export function NewInterventionForm({
                                         className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white/5 border border-white/5 text-xs"
                                     >
                                         <div className="min-w-0 space-y-1.5">
-                                            <div className="font-semibold text-white truncate">{p.name}</div>
+                                            <div className="flex items-center gap-1.5">
+                                                <span className="font-semibold text-white truncate">{p.name}</span>
+                                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-gray-200 shrink-0">
+                                                    {getConditionLabel(p.condition)}
+                                                </span>
+                                            </div>
                                             <div className="flex items-center gap-1.5">
                                                 <button
                                                     type="button"
@@ -1039,8 +1481,21 @@ export function NewInterventionForm({
                                                 >
                                                     <Minus className="h-3 w-3" />
                                                 </button>
-                                                <span className="text-[11px] font-bold min-w-[20px] text-center tabular-nums">
-                                                    {p.quantity}
+                                                {p.allowDecimal ? (
+                                                    <input
+                                                        type="text"
+                                                        inputMode="decimal"
+                                                        defaultValue={String(p.quantity).replace(".", ",")}
+                                                        onBlur={(e) => setProductExactQty(p.id, e.target.value)}
+                                                        className="w-12 h-7 sm:h-6 rounded-md bg-white/15 text-white text-center text-[11px] font-bold px-1 focus:outline-none focus:ring-1 focus:ring-primary"
+                                                    />
+                                                ) : (
+                                                    <span className="text-[11px] font-bold min-w-[20px] text-center tabular-nums">
+                                                        {p.quantity}
+                                                    </span>
+                                                )}
+                                                <span className="text-[10px] text-gray-400">
+                                                    {getUnitSymbol(p.unit)}
                                                 </span>
                                                 <button
                                                     type="button"
@@ -1054,7 +1509,7 @@ export function NewInterventionForm({
                                         </div>
                                         <div className="flex items-center gap-2 shrink-0">
                                             <span className="text-gray-200 font-semibold tabular-nums">
-                                                {(p.price * p.quantity).toLocaleString("fr-FR")} F CFA
+                                                {Math.round(p.price * p.quantity).toLocaleString("fr-FR")} F CFA
                                             </span>
                                             <button
                                                 type="button"
@@ -1156,16 +1611,16 @@ export function NewInterventionForm({
 
                         <div className="grid grid-cols-3 gap-3">
                             <div className="p-3 rounded-xl bg-gray-50 border border-gray-200/70 text-center">
-                                <div className="text-[10px] font-semibold text-gray-400 uppercase">État</div>
-                                <div className="text-xs font-bold text-gray-900 mt-0.5">{formData.condition}</div>
+                                <div className="text-[10px] font-semibold text-gray-400 uppercase">État général</div>
+                                <div className="text-xs font-bold text-gray-900 mt-0.5">{roData.generalCondition}</div>
                             </div>
                             <div className="p-3 rounded-xl bg-gray-50 border border-gray-200/70 text-center">
-                                <div className="text-[10px] font-semibold text-gray-400 uppercase">Propreté</div>
-                                <div className="text-xs font-bold text-gray-900 mt-0.5">{formData.cleanliness}</div>
+                                <div className="text-[10px] font-semibold text-gray-400 uppercase">Anomalies constat</div>
+                                <div className="text-xs font-bold text-gray-900 mt-0.5">{roData.annotations.length} point(s)</div>
                             </div>
                             <div className="p-3 rounded-xl bg-gray-50 border border-gray-200/70 text-center">
                                 <div className="text-[10px] font-semibold text-gray-400 uppercase">Carburant</div>
-                                <div className="text-xs font-bold text-gray-900 mt-0.5">{formData.fuelLevel}</div>
+                                <div className="text-xs font-bold text-gray-900 mt-0.5">{roData.fuelLevel}</div>
                             </div>
                         </div>
 
@@ -1181,10 +1636,10 @@ export function NewInterventionForm({
                             {formData.addedProducts.map((p) => (
                                 <div key={p.id} className="flex justify-between text-sm">
                                     <span className="font-medium text-gray-200">
-                                        {p.name} × {p.quantity}
+                                        {p.name} ({getConditionLabel(p.condition)}) × {formatQuantityWithUnit(p.quantity, p.unit)}
                                     </span>
                                     <span className="font-bold tabular-nums">
-                                        {(p.price * p.quantity).toLocaleString("fr-FR")} F CFA
+                                        {Math.round(p.price * p.quantity).toLocaleString("fr-FR")} F CFA
                                     </span>
                                 </div>
                             ))}
@@ -1309,6 +1764,14 @@ export function NewInterventionForm({
                     </div>
                 </div>
             )}
+
+            <FeedbackDialog
+                isOpen={!!errorMessage}
+                onClose={() => setErrorMessage(null)}
+                title="Enregistrement impossible"
+                message={errorMessage}
+                variant="error"
+            />
         </div>
     );
 }

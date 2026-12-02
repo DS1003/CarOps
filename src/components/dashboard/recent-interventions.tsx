@@ -20,6 +20,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useRouter } from "next/navigation";
 import { deleteIntervention } from "@/app/actions/interventions";
+import { DeleteConfirmDialog } from "@/components/modals/delete-confirm-dialog";
+import { FeedbackDialog } from "@/components/modals/feedback-dialogs";
 
 export interface RecentInterventionData {
     id: string;
@@ -42,6 +44,8 @@ export function RecentInterventions({ interventions }: RecentInterventionsProps)
     const tabs = ["Tous", "En cours", "Terminé", "Facturée"];
     const [selectAll, setSelectAll] = useState(false);
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
+    const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
+    const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
     const filteredInterventions = interventions.filter((int) => {
         const matchesSearch =
@@ -81,13 +85,19 @@ export function RecentInterventions({ interventions }: RecentInterventionsProps)
         }
     };
 
-    const handleDelete = async (id: string) => {
-        if (!confirm("Supprimer cette intervention et sa facture associée ?")) return;
-        const res = await deleteIntervention(id);
+    const handleDelete = (id: string) => {
+        setDeleteTargetId(id);
+    };
+
+    const confirmDelete = async () => {
+        if (!deleteTargetId) return;
+        const targetId = deleteTargetId;
+        setDeleteTargetId(null);
+        const res = await deleteIntervention(targetId);
         if (res.success) {
             router.refresh();
         } else {
-            alert(res.error || "Erreur lors de la suppression");
+            setErrorMessage(res.error || "Erreur lors de la suppression");
         }
     };
 
@@ -152,11 +162,10 @@ export function RecentInterventions({ interventions }: RecentInterventionsProps)
                                 key={tab}
                                 type="button"
                                 onClick={() => setSelectedTab(tab)}
-                                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap flex-1 md:flex-none cursor-pointer ${
-                                    selectedTab === tab
-                                        ? "text-gray-900 bg-white shadow-xs"
-                                        : "text-gray-500 hover:text-gray-800"
-                                }`}
+                                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap flex-1 md:flex-none cursor-pointer ${selectedTab === tab
+                                    ? "text-gray-900 bg-white shadow-xs"
+                                    : "text-gray-500 hover:text-gray-800"
+                                    }`}
                             >
                                 {tab}
                             </button>
@@ -409,6 +418,22 @@ export function RecentInterventions({ interventions }: RecentInterventionsProps)
                     Voir tout l&apos;historique
                 </Button>
             </div>
+
+            <DeleteConfirmDialog
+                isOpen={!!deleteTargetId}
+                onClose={() => setDeleteTargetId(null)}
+                onConfirm={confirmDelete}
+                title="Supprimer l'intervention"
+                description="Supprimer cette intervention et sa facture associée ? Cette action est irréversible."
+            />
+
+            <FeedbackDialog
+                isOpen={!!errorMessage}
+                onClose={() => setErrorMessage(null)}
+                title="Suppression impossible"
+                message={errorMessage}
+                variant="error"
+            />
         </div>
     );
 }

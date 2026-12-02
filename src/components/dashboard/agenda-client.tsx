@@ -25,6 +25,7 @@ import {
     sendReminderEmailAction,
     getVehiclesForReminder,
 } from "@/app/actions/agenda";
+import { DeleteConfirmDialog } from "@/components/modals/delete-confirm-dialog";
 
 const REMINDER_TYPES = [
     "Vidange",
@@ -98,6 +99,7 @@ export function AgendaClient() {
     const [statusFilter, setStatusFilter] = useState("all");
     const [searchQuery, setSearchQuery] = useState("");
     const [actionLoading, setActionLoading] = useState<string | null>(null);
+    const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
     const [toast, setToast] = useState<{ type: "success" | "error"; message: string } | null>(null);
 
     const [form, setForm] = useState({
@@ -198,10 +200,16 @@ export function AgendaClient() {
         }
     };
 
-    const handleDelete = async (id: string) => {
-        if (!confirm("Supprimer définitivement ce rappel ?")) return;
-        setActionLoading(id);
-        const res = await deleteReminder(id);
+    const handleDelete = (id: string) => {
+        setDeleteTargetId(id);
+    };
+
+    const confirmDelete = async () => {
+        if (!deleteTargetId) return;
+        const targetId = deleteTargetId;
+        setDeleteTargetId(null);
+        setActionLoading(targetId);
+        const res = await deleteReminder(targetId);
         setActionLoading(null);
         if (res.success) {
             showToast("success", "Rappel supprimé.");
@@ -283,11 +291,10 @@ export function AgendaClient() {
 
             {/* Toast */}
             {toast && (
-                <div className={`flex items-center gap-2 px-4 py-3 rounded-xl text-xs font-semibold ${
-                    toast.type === "success"
-                        ? "bg-emerald-50 border border-emerald-200 text-emerald-800"
-                        : "bg-red-50 border border-red-200 text-red-800"
-                }`}>
+                <div className={`flex items-center gap-2 px-4 py-3 rounded-xl text-xs font-semibold ${toast.type === "success"
+                    ? "bg-emerald-50 border border-emerald-200 text-emerald-800"
+                    : "bg-red-50 border border-red-200 text-red-800"
+                    }`}>
                     <CheckCircle className="h-4 w-4 shrink-0" />
                     {toast.message}
                 </div>
@@ -417,15 +424,14 @@ export function AgendaClient() {
                                     key={day}
                                     type="button"
                                     onClick={() => setSelectedDay(isSelected ? null : day)}
-                                    className={`h-11 sm:h-14 lg:h-16 rounded-xl text-sm font-semibold transition-all relative flex flex-col items-center justify-center gap-0.5 cursor-pointer ${
-                                        isSelected
-                                            ? "bg-primary text-white shadow-sm"
-                                            : isTodayCell
-                                                ? "bg-primary/10 text-primary ring-2 ring-primary/30"
-                                                : dayReminders.length > 0
-                                                    ? "bg-gray-50 text-gray-900 hover:bg-gray-100"
-                                                    : "text-gray-700 hover:bg-gray-50"
-                                    }`}
+                                    className={`h-11 sm:h-14 lg:h-16 rounded-xl text-sm font-semibold transition-all relative flex flex-col items-center justify-center gap-0.5 cursor-pointer ${isSelected
+                                        ? "bg-primary text-white shadow-sm"
+                                        : isTodayCell
+                                            ? "bg-primary/10 text-primary ring-2 ring-primary/30"
+                                            : dayReminders.length > 0
+                                                ? "bg-gray-50 text-gray-900 hover:bg-gray-100"
+                                                : "text-gray-700 hover:bg-gray-50"
+                                        }`}
                                 >
                                     <span className="text-sm">{day}</span>
                                     {dayReminders.length > 0 && (
@@ -433,9 +439,8 @@ export function AgendaClient() {
                                             {dayReminders.slice(0, 3).map((r, idx) => (
                                                 <span
                                                     key={idx}
-                                                    className={`h-1.5 w-1.5 rounded-full ${
-                                                        isSelected ? "bg-white/80" : (STATUS_STYLES[r.status]?.dot || "bg-gray-400")
-                                                    }`}
+                                                    className={`h-1.5 w-1.5 rounded-full ${isSelected ? "bg-white/80" : (STATUS_STYLES[r.status]?.dot || "bg-gray-400")
+                                                        }`}
                                                 />
                                             ))}
                                             {dayReminders.length > 3 && (
@@ -479,11 +484,10 @@ export function AgendaClient() {
                                 <button
                                     key={s}
                                     onClick={() => { setStatusFilter(s); setSelectedDay(null); }}
-                                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                                        statusFilter === s
-                                            ? "bg-primary text-white"
-                                            : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                                    }`}
+                                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${statusFilter === s
+                                        ? "bg-primary text-white"
+                                        : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                                        }`}
                                 >
                                     {s === "all" ? "Tous" : s}
                                 </button>
@@ -524,9 +528,8 @@ export function AgendaClient() {
                         return (
                             <div
                                 key={reminder.id}
-                                className={`bg-white rounded-2xl border border-gray-200/80 p-4 sm:p-5 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)] ${
-                                    isPast ? "ring-2 ring-red-200" : ""
-                                }`}
+                                className={`bg-white rounded-2xl border border-gray-200/80 p-4 sm:p-5 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)] ${isPast ? "ring-2 ring-red-200" : ""
+                                    }`}
                             >
                                 <div className="flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
                                     <div className="flex items-start gap-3 flex-1 min-w-0">
@@ -614,6 +617,14 @@ export function AgendaClient() {
                     })
                 )}
             </div>
+
+            <DeleteConfirmDialog
+                isOpen={!!deleteTargetId}
+                onClose={() => setDeleteTargetId(null)}
+                onConfirm={confirmDelete}
+                title="Supprimer le rappel"
+                description="Supprimer définitivement ce rappel d'entretien ?"
+            />
         </div>
     );
 }
