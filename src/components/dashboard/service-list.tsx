@@ -228,11 +228,10 @@ export function ServiceList({ initialServices }: { initialServices: any[] }) {
                         <button
                             key={cat}
                             onClick={() => setCategoryFilter(cat)}
-                            className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors ${
-                                categoryFilter === cat
-                                    ? "bg-gray-900 text-white"
-                                    : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                            }`}
+                            className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors ${categoryFilter === cat
+                                ? "bg-gray-900 text-white"
+                                : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                                }`}
                         >
                             {cat === "ALL" ? "Tous" : cat}
                         </button>
